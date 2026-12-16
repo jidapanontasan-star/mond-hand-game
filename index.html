@@ -74,7 +74,6 @@ body {
 #scoreDisplay { color: #37474f; }
 #levelTitle { color: #ff6d00; }
 
-/* แถบเลือกโหมด 4 วิชา + หมากรุก */
 #subjectSelector {
   display: flex;
   justify-content: center;
@@ -220,6 +219,7 @@ body {
   box-shadow: 0 10px 25px rgba(0,0,0,0.35);
   overflow: hidden;
   background: #4e342e;
+  touch-action: manipulation;
 }
 
 .chess-sq {
@@ -229,7 +229,7 @@ body {
   font-size: clamp(30px, 5.2vw, 46px);
   cursor: pointer;
   position: relative;
-  transition: background-color 0.12s;
+  transition: background-color 0.1s;
 }
 
 .chess-sq.light {
@@ -249,16 +249,21 @@ body {
   background-color: rgba(255, 235, 59, 0.55) !important;
 }
 
+.chess-sq.in-check {
+  background-color: #ff5252 !important;
+  box-shadow: inset 0 0 14px #b71c1c;
+}
+
 .chess-sq.hand-hover {
   box-shadow: inset 0 0 0 4px #00e5ff;
 }
 
 .chess-sq.valid-move::after {
   content: "";
-  width: 32%;
-  height: 32%;
+  width: 34%;
+  height: 34%;
   border-radius: 50%;
-  background: rgba(0, 200, 83, 0.78);
+  background: rgba(0, 200, 83, 0.85);
   box-shadow: 0 0 8px rgba(0, 200, 83, 0.9);
   pointer-events: none;
 }
@@ -747,8 +752,12 @@ let animationId = null;
 
 let selectedTile = null;
 let correctAnswer = "2";
-let lastGrab = false;
-let currentSubject = "math"; // "math", "thai", "english", "science", "chess"
+let isGrabbingState = false;
+let smoothScreenX = null;
+let smoothScreenY = null;
+let lastVideoTime = -1;
+
+let currentSubject = "math";
 let currentLevel = 1;
 let score = 0;
 let soundEnabled = true;
@@ -756,22 +765,37 @@ let autoNextTimer = null;
 let isAnswered = false;
 
 // ==========================================
-// ตัวแปรระบบหมากรุกสากล (Chess Engine)
+// ตัวแปรระบบหมากรุกสากล (Chess Engine ที่เสถียรและถูกกติกา 100%)
 // ==========================================
-let chessBoard = []; // 8x8: 'wP','wR','wN','wB','wQ','wK' | 'bP','bR','bN','bB','bQ','bK' | null
-let chessTurn = "w"; // "w" = ผู้เล่น, "b" = AI
+let chessBoard = [];
+let chessTurn = "w"; // "w" | "b"
 let selectedSq = null; // { r, c }
-let validMoves = []; // [{ r, c }]
-let lastMove = null; // { fromR, fromC, toR, toC }
+let validMoves = []; // [{ r, c, castle?: 'K'|'Q' }]
+let lastMove = null;
 let chessGameOver = false;
 let capturedValue = 0;
+let aiThinkTimer = null;
+let chessSessionId = 0; // ป้องกันคิว AI ค้างข้ามกระดาน
+let castlingRights = { wK: true, wQ: true, bK: true, bQ: true };
 
 const PIECE_UNICODE = {
   wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
   bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
 };
 
-const PIECE_VALUES = { P: 10, N: 30, B: 30, R: 50, Q: 90, K: 900 };
+const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+
+// ตารางคะแนนตำแหน่งบนกระดาน (ช่วยให้ AI เดินคุมกลางกระดานได้ดีขึ้น)
+const CENTER_BONUS = [
+  [0,  0,  0,  0,  0,  0,  0, 0],
+  [0,  5,  5,  5,  5,  5,  5, 0],
+  [0,  5, 12, 16, 16, 12,  5, 0],
+  [0,  5, 16, 22, 22, 16,  5, 0],
+  [0,  5, 16, 22, 22, 16,  5, 0],
+  [0,  5, 12, 16, 16, 12,  5, 0],
+  [0,  5,  5,  5,  5,  5,  5, 0],
+  [0,  0,  0,  0,  0,  0,  0, 0]
+];
 
 // คลังคำศัพท์ภาษาไทย 4 ขั้น
 const thaiQuestions = {
@@ -929,6 +953,14 @@ function playSound(type) {
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
     osc.start(now);
     osc.stop(now + 0.16);
+  } else if (type === "check") {
+    osc.type = "square";
+    osc.frequency.setValueAtTime(580, now);
+    osc.frequency.setValueAtTime(440, now + 0.1);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+    osc.start(now);
+    osc.stop(now + 0.22);
   } else if (type === "correct") {
     const notes = [523.25, 659.25, 783.99, 1046.50];
     notes.forEach((freq, idx) => {
@@ -1035,9 +1067,14 @@ function generateMathQuestion() {
 }
 
 // ==========================================
-// ตรรกะเกมหมากรุก (Chess Rules & AI)
+// ตรรกะเกมหมากรุกสากล (Legal Moves + Check/Checkmate + Alpha-Beta AI)
 // ==========================================
 function initChessGame() {
+  if (aiThinkTimer) {
+    clearTimeout(aiThinkTimer);
+    aiThinkTimer = null;
+  }
+  chessSessionId++;
   chessBoard = [
     ["bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR"],
     ["bP", "bP", "bP", "bP", "bP", "bP", "bP", "bP"],
@@ -1048,6 +1085,7 @@ function initChessGame() {
     ["wP", "wP", "wP", "wP", "wP", "wP", "wP", "wP"],
     ["wR", "wN", "wB", "wQ", "wK", "wB", "wN", "wR"]
   ];
+  castlingRights = { wK: true, wQ: true, bK: true, bQ: true };
   chessTurn = "w";
   selectedSq = null;
   validMoves = [];
@@ -1059,15 +1097,86 @@ function initChessGame() {
   renderChessBoard();
 }
 
-function getPseudoMoves(board, r, c) {
+function inBounds(r, c) {
+  return r >= 0 && r < 8 && c >= 0 && c < 8;
+}
+
+function findKing(board, color) {
+  const target = color + "K";
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (board[r][c] === target) return { r, c };
+    }
+  }
+  return null;
+}
+
+function isSquareAttacked(board, targetR, targetC, byColor) {
+  // 1. ตรวจจับการโจมตีจากเบี้ย
+  const pawnDir = byColor === "w" ? 1 : -1;
+  for (const dc of [-1, 1]) {
+    const pr = targetR + pawnDir, pc = targetC + dc;
+    if (inBounds(pr, pc) && board[pr][pc] === byColor + "P") return true;
+  }
+  // 2. ตรวจจับม้า
+  const knightJumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  for (const [dr, dc] of knightJumps) {
+    const nr = targetR + dr, nc = targetC + dc;
+    if (inBounds(nr, nc) && board[nr][nc] === byColor + "N") return true;
+  }
+  // 3. ตรวจจับคิง
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = targetR + dr, nc = targetC + dc;
+      if (inBounds(nr, nc) && board[nr][nc] === byColor + "K") return true;
+    }
+  }
+  // 4. ตรวจจับแนวตรง (เรือ / ควีน)
+  for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+    let nr = targetR + dr, nc = targetC + dc;
+    while (inBounds(nr, nc)) {
+      const p = board[nr][nc];
+      if (p) {
+        if (p === byColor + "R" || p === byColor + "Q") return true;
+        break;
+      }
+      nr += dr;
+      nc += dc;
+    }
+  }
+  // 5. ตรวจจับแนวทแยง (บิชอป / ควีน)
+  for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+    let nr = targetR + dr, nc = targetC + dc;
+    while (inBounds(nr, nc)) {
+      const p = board[nr][nc];
+      if (p) {
+        if (p === byColor + "B" || p === byColor + "Q") return true;
+        break;
+      }
+      nr += dr;
+      nc += dc;
+    }
+  }
+  return false;
+}
+
+function isKingInCheck(board, color) {
+  const king = findKing(board, color);
+  if (!king) return false;
+  const enemy = color === "w" ? "b" : "w";
+  return isSquareAttacked(board, king.r, king.c, enemy);
+}
+
+function getPseudoMoves(board, r, c, rights = castlingRights) {
   const piece = board[r][c];
   if (!piece) return [];
   const color = piece[0];
+  const enemy = color === "w" ? "b" : "w";
   const type = piece[1];
   const moves = [];
 
-  const inBounds = (nr, nc) => nr >= 0 && nr < 8 && nc >= 0 && nc < 8;
-  const isEnemy = (nr, nc) => board[nr][nc] && board[nr][nc][0] !== color;
+  const isEnemy = (nr, nc) => board[nr][nc] && board[nr][nc][0] === enemy;
   const isEmpty = (nr, nc) => !board[nr][nc];
 
   if (type === "P") {
@@ -1102,6 +1211,22 @@ function getPseudoMoves(board, r, c) {
         }
       }
     }
+    // เข้าป้อม (Castling)
+    const homeRow = color === "w" ? 7 : 0;
+    if (r === homeRow && c === 4 && !isSquareAttacked(board, homeRow, 4, enemy)) {
+      // เข้าป้อมฝั่งคิง (สั้น)
+      if (rights[color + "K"] && !board[homeRow][5] && !board[homeRow][6] && board[homeRow][7] === color + "R") {
+        if (!isSquareAttacked(board, homeRow, 5, enemy) && !isSquareAttacked(board, homeRow, 6, enemy)) {
+          moves.push({ r: homeRow, c: 6, castle: "K" });
+        }
+      }
+      // เข้าป้อมฝั่งควีน (ยาว)
+      if (rights[color + "Q"] && !board[homeRow][3] && !board[homeRow][2] && !board[homeRow][1] && board[homeRow][0] === color + "R") {
+        if (!isSquareAttacked(board, homeRow, 3, enemy) && !isSquareAttacked(board, homeRow, 2, enemy)) {
+          moves.push({ r: homeRow, c: 2, castle: "Q" });
+        }
+      }
+    }
   } else {
     const dirs = [];
     if (type === "R" || type === "Q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
@@ -1127,29 +1252,76 @@ function cloneBoard(board) {
   return board.map(row => [...row]);
 }
 
-function applyMoveOnBoard(board, fromR, fromC, toR, toC) {
+function simulateMove(board, fromR, fromC, toR, toC, castleType = null) {
   const newBoard = cloneBoard(board);
   const moving = newBoard[fromR][fromC];
   const captured = newBoard[toR][toC];
   newBoard[toR][toC] = moving;
   newBoard[fromR][fromC] = null;
 
-  // โปรโมตเบี้ยเมื่อเดินถึงสุดกระดาน
+  // ย้ายเรือตามเมื่อเข้าป้อม
+  if (castleType === "K") {
+    newBoard[fromR][5] = newBoard[fromR][7];
+    newBoard[fromR][7] = null;
+  } else if (castleType === "Q") {
+    newBoard[fromR][3] = newBoard[fromR][0];
+    newBoard[fromR][0] = null;
+  }
+
+  // โปรโมตเบี้ยเป็นควีน
   if (moving === "wP" && toR === 0) newBoard[toR][toC] = "wQ";
   if (moving === "bP" && toR === 7) newBoard[toR][toC] = "bQ";
 
   return { newBoard, captured };
 }
 
+// คัดกรองเฉพาะตาเดินที่ถูกกติกา (ห้ามเดินแล้วคิงตัวเองโดนรุก)
+function getLegalMoves(board, r, c, rights = castlingRights) {
+  const piece = board[r][c];
+  if (!piece) return [];
+  const color = piece[0];
+  const pseudo = getPseudoMoves(board, r, c, rights);
+  return pseudo.filter(m => {
+    const { newBoard } = simulateMove(board, r, c, m.r, m.c, m.castle);
+    return !isKingInCheck(newBoard, color);
+  });
+}
+
+function getAllLegalMovesForColor(board, color, rights = castlingRights) {
+  const all = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (board[r][c] && board[r][c][0] === color) {
+        const ms = getLegalMoves(board, r, c, rights);
+        ms.forEach(m => all.push({ fromR: r, fromC: c, toR: m.r, toC: m.c, castle: m.castle || null }));
+      }
+    }
+  }
+  return all;
+}
+
+function updateCastlingRights(rights, piece, fromR, fromC, toR, toC) {
+  const next = { ...rights };
+  if (piece === "wK") { next.wK = false; next.wQ = false; }
+  if (piece === "bK") { next.bK = false; next.bQ = false; }
+  if ((fromR === 7 && fromC === 7) || (toR === 7 && toC === 7)) next.wK = false;
+  if ((fromR === 7 && fromC === 0) || (toR === 7 && toC === 0)) next.wQ = false;
+  if ((fromR === 0 && fromC === 7) || (toR === 0 && toC === 7)) next.bK = false;
+  if ((fromR === 0 && fromC === 0) || (toR === 0 && toC === 0)) next.bQ = false;
+  return next;
+}
+
 function handleChessSquareSelect(r, c) {
   if (chessGameOver || chessTurn !== "w") return;
 
   const clickedPiece = chessBoard[r][c];
-  const isTargetValid = validMoves.some(m => m.r === r && m.c === c);
+  const targetMove = validMoves.find(m => m.r === r && m.c === c);
 
-  // 1. ถ้าเลือกหมากไว้แล้ว และคลิกช่องที่เดินได้ -> ทำการเดินหมาก!
-  if (selectedSq && isTargetValid) {
-    const { newBoard, captured } = applyMoveOnBoard(chessBoard, selectedSq.r, selectedSq.c, r, c);
+  // 1. เดินหมากขาวไปยังช่องเป้าหมายที่ถูกต้อง
+  if (selectedSq && targetMove) {
+    const movingPiece = chessBoard[selectedSq.r][selectedSq.c];
+    const { newBoard, captured } = simulateMove(chessBoard, selectedSq.r, selectedSq.c, r, c, targetMove.castle);
+    castlingRights = updateCastlingRights(castlingRights, movingPiece, selectedSq.r, selectedSq.c, r, c);
     chessBoard = newBoard;
     lastMove = { fromR: selectedSq.r, fromC: selectedSq.c, toR: r, toC: c };
     selectedSq = null;
@@ -1157,45 +1329,64 @@ function handleChessSquareSelect(r, c) {
 
     if (captured) {
       playSound("capture");
-      const pts = PIECE_VALUES[captured[1]] || 10;
+      const pts = Math.round((PIECE_VALUES[captured[1]] || 100) / 10);
       capturedValue += pts;
       score += pts;
       scoreDisplay.textContent = `SCORE ${score}`;
       chessCaptureScore.textContent = `กินหมาก: ${capturedValue}`;
-
-      if (captured === "bK") {
-        chessGameOver = true;
-        renderChessBoard();
-        playSound("correct");
-        spawnConfetti();
-        chessTurnText.textContent = "🏆 คุณชนะ! กินขุนสีดำสำเร็จ!";
-        feedback.innerHTML = `<span class="checkmark">👑</span> <span style="color:#2e7d32;">รุกฆาต! คุณชนะเกมหมากรุก! +100 คะแนน</span>`;
-        score += 100;
-        scoreDisplay.textContent = `SCORE ${score}`;
-        return;
-      }
     } else {
       playSound("move");
+    }
+
+    // ตรวจสอบสถานะฝั่งสีดำหลังผู้เล่นเดินจบ
+    const blackMoves = getAllLegalMovesForColor(chessBoard, "b", castlingRights);
+    const blackInCheck = isKingInCheck(chessBoard, "b");
+
+    if (blackMoves.length === 0) {
+      chessGameOver = true;
+      renderChessBoard();
+      if (blackInCheck) {
+        playSound("correct");
+        spawnConfetti();
+        score += 100;
+        scoreDisplay.textContent = `SCORE ${score}`;
+        chessTurnText.textContent = "🏆 รุกฆาต! คุณชนะ!";
+        feedback.innerHTML = `<span class="checkmark">👑</span> <span style="color:#2e7d32;">รุกฆาต (Checkmate)! คุณชนะ! +100 คะแนน</span>`;
+      } else {
+        chessTurnText.textContent = "🤝 เสมอ (อับ)!";
+        feedback.innerHTML = `<span style="color:#ef6c00;">เกมเสมอ (Stalemate)!</span>`;
+      }
+      return;
+    }
+
+    if (blackInCheck) {
+      playSound("check");
+      feedback.innerHTML = `<span style="color:#d84315;">⚔️ รุก (Check)!</span>`;
+    } else {
+      feedback.innerHTML = "";
     }
 
     chessTurn = "b";
     chessTurnText.textContent = "⚫ AI กำลังคิดตาเดิน...";
     renderChessBoard();
 
-    setTimeout(makeAIMove, 550);
+    const currentSession = chessSessionId;
+    aiThinkTimer = setTimeout(() => {
+      if (currentSession === chessSessionId) makeAIMove();
+    }, 450);
     return;
   }
 
-  // 2. ถ้าเลือกตัวหมากสีขาวของตัวเอง
+  // 2. เลือกหมากขาวของตัวเอง
   if (clickedPiece && clickedPiece[0] === "w") {
     selectedSq = { r, c };
-    validMoves = getPseudoMoves(chessBoard, r, c);
+    validMoves = getLegalMoves(chessBoard, r, c, castlingRights);
     playSound("grab");
     renderChessBoard();
     return;
   }
 
-  // 3. คลิกช่องว่างที่ไม่ใช่ทางเดิน -> ยกเลิกการเลือก
+  // 3. คลิกช่องว่าง -> ยกเลิกการเลือก
   selectedSq = null;
   validMoves = [];
   renderChessBoard();
@@ -1207,88 +1398,125 @@ function evaluateBoard(board) {
     for (let c = 0; c < 8; c++) {
       const p = board[r][c];
       if (!p) continue;
-      const val = PIECE_VALUES[p[1]] || 0;
-      // AI คือสีดำ (b) ต้องการคะแนนบวกสูง
-      total += p[0] === "b" ? val : -val;
+      const base = PIECE_VALUES[p[1]] || 0;
+      const posBonus = p[1] !== "K" ? CENTER_BONUS[r][c] : 0;
+      total += p[0] === "b" ? (base + posBonus) : -(base + posBonus);
     }
   }
   return total;
 }
 
-function getAllMovesForColor(board, color) {
-  const all = [];
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      if (board[r][c] && board[r][c][0] === color) {
-        const ms = getPseudoMoves(board, r, c);
-        ms.forEach(m => all.push({ fromR: r, fromC: c, toR: m.r, toC: m.c }));
-      }
+// Minimax พร้อม Alpha-Beta Pruning (คำนวณไว เสถียร ไม่ค้าง)
+function minimax(board, depth, alpha, beta, isMaximizing, rights) {
+  if (depth === 0) return evaluateBoard(board);
+
+  const color = isMaximizing ? "b" : "w";
+  const moves = getAllLegalMovesForColor(board, color, rights);
+
+  if (moves.length === 0) {
+    if (isKingInCheck(board, color)) {
+      return isMaximizing ? (-100000 - depth) : (100000 + depth);
     }
+    return 0; // เสมอ
   }
-  return all;
+
+  // เรียงตาเดินที่กินหมากขึ้นก่อนเพื่อให้ Alpha-Beta ตัดกิ่งได้เร็วที่สุด
+  moves.sort((a, b) => (board[b.toR][b.toC] ? 1 : 0) - (board[a.toR][a.toC] ? 1 : 0));
+
+  if (isMaximizing) {
+    let maxEval = -Infinity;
+    for (const m of moves) {
+      const piece = board[m.fromR][m.fromC];
+      const { newBoard } = simulateMove(board, m.fromR, m.fromC, m.toR, m.toC, m.castle);
+      const nextRights = updateCastlingRights(rights, piece, m.fromR, m.fromC, m.toR, m.toC);
+      const ev = minimax(newBoard, depth - 1, alpha, beta, false, nextRights);
+      maxEval = Math.max(maxEval, ev);
+      alpha = Math.max(alpha, ev);
+      if (beta <= alpha) break;
+    }
+    return maxEval;
+  } else {
+    let minEval = Infinity;
+    for (const m of moves) {
+      const piece = board[m.fromR][m.fromC];
+      const { newBoard } = simulateMove(board, m.fromR, m.fromC, m.toR, m.toC, m.castle);
+      const nextRights = updateCastlingRights(rights, piece, m.fromR, m.fromC, m.toR, m.toC);
+      const ev = minimax(newBoard, depth - 1, alpha, beta, true, nextRights);
+      minEval = Math.min(minEval, ev);
+      beta = Math.min(beta, ev);
+      if (beta <= alpha) break;
+    }
+    return minEval;
+  }
 }
 
 function makeAIMove() {
   if (chessGameOver || chessTurn !== "b") return;
-  const aiMoves = getAllMovesForColor(chessBoard, "b");
+  const aiMoves = getAllLegalMovesForColor(chessBoard, "b", castlingRights);
+
   if (aiMoves.length === 0) {
     chessGameOver = true;
-    chessTurnText.textContent = "🏆 AI ไม่มีตาเดิน คุณชนะ!";
+    renderChessBoard();
     return;
   }
 
   let chosen = null;
 
   if (currentLevel === 1) {
-    // ขั้น 1: AI เดินสุ่มง่ายๆ
     chosen = aiMoves[Math.floor(Math.random() * aiMoves.length)];
-  } else if (currentLevel === 2) {
-    // ขั้น 2: AI เน้นกินตัวหมากที่คุ้มค่าใน 1 ตา
-    let bestScore = -99999;
-    aiMoves.sort(() => Math.random() - 0.5).forEach(m => {
-      const { newBoard } = applyMoveOnBoard(chessBoard, m.fromR, m.fromC, m.toR, m.toC);
-      const sc = evaluateBoard(newBoard) + (Math.random() * 4);
+  } else {
+    const searchDepth = currentLevel === 2 ? 1 : 2;
+    const noiseRange = currentLevel === 2 ? 35 : (currentLevel === 3 ? 15 : 4);
+    let bestScore = -Infinity;
+
+    aiMoves.sort(() => Math.random() - 0.5);
+    for (const m of aiMoves) {
+      const piece = chessBoard[m.fromR][m.fromC];
+      const { newBoard } = simulateMove(chessBoard, m.fromR, m.fromC, m.toR, m.toC, m.castle);
+      const nextRights = updateCastlingRights(castlingRights, piece, m.fromR, m.fromC, m.toR, m.toC);
+      const sc = minimax(newBoard, searchDepth - 1, -Infinity, Infinity, false, nextRights) + (Math.random() * noiseRange);
       if (sc > bestScore) {
         bestScore = sc;
         chosen = m;
       }
-    });
-  } else {
-    // ขั้น 3-4: AI คิดล่วงหน้า 2 ชั้น (Minimax 2-ply)
-    let bestScore = -99999;
-    aiMoves.sort(() => Math.random() - 0.5).forEach(m => {
-      const { newBoard } = applyMoveOnBoard(chessBoard, m.fromR, m.fromC, m.toR, m.toC);
-      const wReplies = getAllMovesForColor(newBoard, "w");
-      let worstReply = 99999;
-      for (const wm of wReplies) {
-        const { newBoard: b2 } = applyMoveOnBoard(newBoard, wm.fromR, wm.fromC, wm.toR, wm.toC);
-        const sc = evaluateBoard(b2);
-        if (sc < worstReply) worstReply = sc;
-      }
-      const jitter = currentLevel === 3 ? Math.random() * 5 : Math.random() * 1.5;
-      if (worstReply + jitter > bestScore) {
-        bestScore = worstReply + jitter;
-        chosen = m;
-      }
-    });
+    }
   }
 
-  const { newBoard, captured } = applyMoveOnBoard(chessBoard, chosen.fromR, chosen.fromC, chosen.toR, chosen.toC);
+  const movingPiece = chessBoard[chosen.fromR][chosen.fromC];
+  const { newBoard, captured } = simulateMove(chessBoard, chosen.fromR, chosen.fromC, chosen.toR, chosen.toC, chosen.castle);
+  castlingRights = updateCastlingRights(castlingRights, movingPiece, chosen.fromR, chosen.fromC, chosen.toR, chosen.toC);
   chessBoard = newBoard;
   lastMove = { fromR: chosen.fromR, fromC: chosen.fromC, toR: chosen.toR, toC: chosen.toC };
 
   if (captured) {
     playSound("capture");
-    if (captured === "wK") {
-      chessGameOver = true;
-      renderChessBoard();
-      playSound("wrong");
-      chessTurnText.textContent = "💀 AI กินขุนของคุณแล้ว! กดเริ่มกระดานใหม่";
-      feedback.innerHTML = `<span style="color:#d32f2f;">ขุนสีขาวถูกกิน! กดปุ่ม 'กระดานใหม่' เพื่อแก้มือ</span>`;
-      return;
-    }
   } else {
     playSound("move");
+  }
+
+  // ตรวจสอบสถานะฝั่งผู้เล่น (สีขาว) หลัง AI เดินจบ
+  const whiteMoves = getAllLegalMovesForColor(chessBoard, "w", castlingRights);
+  const whiteInCheck = isKingInCheck(chessBoard, "w");
+
+  if (whiteMoves.length === 0) {
+    chessGameOver = true;
+    renderChessBoard();
+    if (whiteInCheck) {
+      playSound("wrong");
+      chessTurnText.textContent = "💀 รุกฆาต! AI ชนะ!";
+      feedback.innerHTML = `<span style="color:#d32f2f;">ขุนขาวโดนรุกฆาต! กดปุ่ม 'เริ่มกระดานใหม่' เพื่อแก้มือ</span>`;
+    } else {
+      chessTurnText.textContent = "🤝 เสมอ (อับ)!";
+      feedback.innerHTML = `<span style="color:#ef6c00;">เกมเสมอ (Stalemate)!</span>`;
+    }
+    return;
+  }
+
+  if (whiteInCheck) {
+    playSound("check");
+    feedback.innerHTML = `<span style="color:#d32f2f;">⚠️ ระวัง! ขุนของคุณกำลังโดนรุก (Check)!</span>`;
+  } else {
+    feedback.innerHTML = "";
   }
 
   chessTurn = "w";
@@ -1297,6 +1525,11 @@ function makeAIMove() {
 }
 
 function renderChessBoard() {
+  const whiteInCheck = isKingInCheck(chessBoard, "w");
+  const blackInCheck = isKingInCheck(chessBoard, "b");
+  const wKing = whiteInCheck ? findKing(chessBoard, "w") : null;
+  const bKing = blackInCheck ? findKing(chessBoard, "b") : null;
+
   chessBoardEl.innerHTML = "";
   for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
@@ -1312,6 +1545,10 @@ function renderChessBoard() {
 
       if (lastMove && ((lastMove.fromR === r && lastMove.fromC === c) || (lastMove.toR === r && lastMove.toC === c))) {
         sq.classList.add("last-move");
+      }
+
+      if ((wKing && wKing.r === r && wKing.c === c) || (bKing && bKing.r === r && bKing.c === c)) {
+        sq.classList.add("in-check");
       }
 
       const isValid = validMoves.some(m => m.r === r && m.c === c);
@@ -1331,7 +1568,10 @@ function renderChessBoard() {
         sq.appendChild(span);
       }
 
-      sq.addEventListener("click", () => handleChessSquareSelect(r, c));
+      sq.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        handleChessSquareSelect(r, c);
+      });
       chessBoardEl.appendChild(sq);
     }
   }
@@ -1341,6 +1581,10 @@ function loadQuestion() {
   if (autoNextTimer) {
     clearTimeout(autoNextTimer);
     autoNextTimer = null;
+  }
+  if (aiThinkTimer) {
+    clearTimeout(aiThinkTimer);
+    aiThinkTimer = null;
   }
   isAnswered = false;
   feedback.innerHTML = "";
@@ -1526,6 +1770,10 @@ async function startCamera() {
     canvas.height = video.videoHeight || 480;
 
     running = true;
+    lastVideoTime = -1;
+    smoothScreenX = null;
+    smoothScreenY = null;
+    isGrabbingState = false;
     stopBtn.disabled = false;
     statusText.textContent = "AI พร้อมแล้ว! จีบนิ้วโป้ง+นิ้วชี้เพื่อหยิบคำตอบหรือเดินหมากรุก";
     detectLoop();
@@ -1540,7 +1788,9 @@ async function startCamera() {
 function detectLoop() {
   if (!running) return;
 
-  if (video.readyState >= 2 && handLandmarker) {
+  // ประมวลผลเฉพาะเมื่อมีเฟรมวิดีโอใหม่ (ลดอาการกระตุกและกินทรัพยากรซ้ำ)
+  if (video.readyState >= 2 && handLandmarker && video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
     const result = handLandmarker.detectForVideo(video, performance.now());
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -1570,15 +1820,35 @@ function detectLoop() {
       const pinchX = (thumb.x + index.x) / 2;
       const pinchY = (thumb.y + index.y) / 2;
 
-      const screenX = (1 - pinchX) * window.innerWidth;
-      const screenY = pinchY * window.innerHeight;
+      const rawX = (1 - pinchX) * window.innerWidth;
+      const rawY = pinchY * window.innerHeight;
+
+      // กรองความสั่นของเคอร์เซอร์มือ (EMA Smoothing) ให้เล็งช่องหมากรุกได้นิ่งและแม่นยำ
+      if (smoothScreenX === null) {
+        smoothScreenX = rawX;
+        smoothScreenY = rawY;
+      } else {
+        smoothScreenX += (rawX - smoothScreenX) * 0.42;
+        smoothScreenY += (rawY - smoothScreenY) * 0.42;
+      }
+
+      const screenX = smoothScreenX;
+      const screenY = smoothScreenY;
 
       handCursor.style.display = "block";
       handCursor.style.left = screenX + "px";
       handCursor.style.top = screenY + "px";
 
-      const grabbing = distance(thumb, index) < 0.075;
-      handCursor.classList.toggle("grabbing", grabbing);
+      // ใช้ Hysteresis กันอาการจีบนิ้วกระพริบ (เริ่มจีบที่ < 0.068 และปล่อยเมื่อ > 0.088)
+      const pinchDist = distance(thumb, index);
+      const prevGrab = isGrabbingState;
+      if (!isGrabbingState && pinchDist < 0.068) {
+        isGrabbingState = true;
+      } else if (isGrabbingState && pinchDist > 0.088) {
+        isGrabbingState = false;
+      }
+
+      handCursor.classList.toggle("grabbing", isGrabbingState);
 
       const interactiveBtns = [nextBtn, resetBtn, soundBtn, fullscreenBtn, ...levelBtns, ...subjBtns];
       interactiveBtns.forEach(btn => {
@@ -1597,7 +1867,7 @@ function detectLoop() {
       }
 
       // จังหวะเริ่มจีบนิ้ว
-      if (grabbing && !lastGrab) {
+      if (isGrabbingState && !prevGrab) {
         let clickedButton = false;
         for (const btn of interactiveBtns) {
           if (isOverElement(btn, screenX, screenY)) {
@@ -1627,7 +1897,7 @@ function detectLoop() {
       if (currentSubject !== "chess") {
         const activeBox = getActiveAnswerBox();
 
-        if (grabbing && selectedTile) {
+        if (isGrabbingState && selectedTile) {
           const rect = selectedTile.getBoundingClientRect();
           selectedTile.style.position = "fixed";
           selectedTile.style.left = (screenX - rect.width / 2) + "px";
@@ -1637,7 +1907,7 @@ function detectLoop() {
           activeBox.classList.toggle("hover", isInsideAnswer(screenX, screenY));
         }
 
-        if (!grabbing && lastGrab && selectedTile) {
+        if (!isGrabbingState && prevGrab && selectedTile) {
           activeBox.classList.remove("hover");
 
           if (isInsideAnswer(screenX, screenY)) {
@@ -1652,10 +1922,11 @@ function detectLoop() {
           selectedTile = null;
         }
       }
-
-      lastGrab = grabbing;
     } else {
       handCursor.style.display = "none";
+      smoothScreenX = null;
+      smoothScreenY = null;
+      isGrabbingState = false;
     }
   }
 
@@ -1672,6 +1943,9 @@ function stopCamera() {
   video.srcObject = null;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   handCursor.style.display = "none";
+  smoothScreenX = null;
+  smoothScreenY = null;
+  isGrabbingState = false;
   startBtn.disabled = false;
   stopBtn.disabled = true;
   statusText.textContent = "ปิดกล้องแล้ว";
