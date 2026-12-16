@@ -74,24 +74,24 @@ body {
 #scoreDisplay { color: #37474f; }
 #levelTitle { color: #ff6d00; }
 
-/* แถบเลือกวิชา (คณิตศาสตร์ / ภาษาไทย / ภาษาอังกฤษ) */
+/* แถบเลือก 4 วิชา */
 #subjectSelector {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin: 4px auto 8px;
   width: min(1350px, 96vw);
 }
 
 .subj-btn {
-  padding: 7px 20px;
+  padding: 6px 16px;
   border-radius: 22px;
   border: 3px solid #ffffff;
   background: rgba(255, 255, 255, 0.9);
   color: #37474f;
   font-family: 'Kanit', sans-serif;
-  font-size: clamp(15px, 1.9vw, 20px);
+  font-size: clamp(14px, 1.8vw, 19px);
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 0 #b0bec5;
@@ -122,13 +122,13 @@ body {
 }
 
 .lvl-btn {
-  padding: 6px 16px;
+  padding: 6px 14px;
   border-radius: 20px;
   border: 3px solid #ffffff;
   background: rgba(255, 255, 255, 0.85);
   color: #0277bd;
   font-family: 'Kanit', sans-serif;
-  font-size: clamp(14px, 1.7vw, 18px);
+  font-size: clamp(13px, 1.6vw, 17px);
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 0 #81d4fa;
@@ -212,6 +212,45 @@ body {
   margin: 8px 0 22px;
 }
 
+/* กล่องคำถามสำหรับวิชาวิทยาศาสตร์ */
+#scienceRow {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 0 18px;
+  width: 100%;
+}
+
+#scienceQuestionBox {
+  width: min(620px, 92%);
+  padding: 16px 22px;
+  background: linear-gradient(180deg, #ffffff 70%, #e0f2f1 100%);
+  border: 4px solid #26a69a;
+  border-radius: 22px;
+  box-shadow: 0 8px 0 #00796b, 0 12px 20px rgba(0,0,0,0.2);
+  font-family: 'Kanit', sans-serif;
+  font-size: clamp(22px, 2.8vw, 32px);
+  font-weight: 700;
+  color: #004d40;
+  line-height: 1.35;
+}
+
+#scienceAnswer {
+  min-width: clamp(180px, 26vw, 280px);
+  padding: 0 20px;
+  height: clamp(78px, 9.5vw, 105px);
+  background: linear-gradient(180deg, #ffffff 65%, #e8f5e9 100%);
+  border-radius: 20px;
+  box-shadow: 0 8px 0 #357ca5, 0 12px 20px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Kanit', sans-serif;
+  font-size: clamp(26px, 3.2vw, 38px);
+  font-weight: 700;
+}
+
 .eq-card {
   width: clamp(72px, 10vw, 125px);
   height: clamp(82px, 11vw, 138px);
@@ -283,14 +322,14 @@ body {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: clamp(12px, 2vw, 22px);
+  gap: clamp(10px, 1.8vw, 18px);
   margin: 8px 0 18px;
-  min-height: 115px;
+  min-height: 110px;
 }
 
 .tile {
   min-width: clamp(82px, 10.5vw, 125px);
-  padding: 0 12px;
+  padding: 0 14px;
   height: clamp(85px, 10.5vw, 128px);
   border-radius: 22px;
   background: linear-gradient(180deg, #ffffff 60%, #e0f7fa 100%);
@@ -307,13 +346,22 @@ body {
   transition: transform 0.1s;
 }
 
+/* ปรับขนาดป้ายคำตอบสำหรับวิชาวิทยาศาสตร์ที่เป็นคำศัพท์/ข้อความ */
+.tile.science-tile {
+  min-width: clamp(130px, 16vw, 180px);
+  height: clamp(72px, 8.5vw, 96px);
+  font-family: 'Kanit', sans-serif;
+  font-size: clamp(20px, 2.4vw, 28px);
+  padding: 0 16px;
+}
+
 .tile:nth-child(1) { color: #9c27b0; }
 .tile:nth-child(2) { color: #1976d2; }
 .tile:nth-child(3) { color: #e91e63; }
-.tile:nth-child(4) { color: #7cb342; }
+.tile:nth-child(4) { color: #2e7d32; }
 
 .tile.selected {
-  transform: scale(1.18) rotate(-3deg);
+  transform: scale(1.15) rotate(-2deg);
   border-color: #ff9800;
   box-shadow: 0 12px 25px rgba(255, 152, 0, 0.6);
   z-index: 999;
@@ -478,11 +526,12 @@ video, canvas {
   </div>
 </div>
 
-<!-- ปุ่มสลับ 3 วิชา: คณิตศาสตร์ / ภาษาไทย / ภาษาอังกฤษ -->
+<!-- ปุ่มสลับ 4 วิชา: คณิต / ไทย / อังกฤษ / วิทยาศาสตร์ -->
 <div id="subjectSelector">
-  <button class="subj-btn active" data-subject="math">🔢 วิชาคณิตศาสตร์</button>
-  <button class="subj-btn" data-subject="thai">🇹🇭 วิชาภาษาไทย</button>
-  <button class="subj-btn" data-subject="english">🇬🇧 วิชาภาษาอังกฤษ</button>
+  <button class="subj-btn active" data-subject="math">🔢 คณิตศาสตร์</button>
+  <button class="subj-btn" data-subject="thai">🇹🇭 ภาษาไทย</button>
+  <button class="subj-btn" data-subject="english">🇬🇧 ภาษาอังกฤษ</button>
+  <button class="subj-btn" data-subject="science">🔬 วิทยาศาสตร์</button>
 </div>
 
 <!-- แถบเลือกระดับความยาก -->
@@ -514,6 +563,12 @@ video, canvas {
       <div id="wordPart1" class="word-card"></div>
       <div id="wordAnswer" class="eq-card answer-dropzone">?</div>
       <div id="wordPart2" class="word-card"></div>
+    </div>
+
+    <!-- โหมดวิทยาศาสตร์ -->
+    <div id="scienceRow">
+      <div id="scienceQuestionBox">คำถามวิทยาศาสตร์</div>
+      <div id="scienceAnswer" class="answer-dropzone">ลากคำตอบมาวางที่นี่</div>
     </div>
 
     <div id="tiles"></div>
@@ -562,9 +617,13 @@ const subjBtns = document.querySelectorAll(".subj-btn");
 
 const equationRow = document.getElementById("equationRow");
 const wordRow = document.getElementById("wordRow");
+const scienceRow = document.getElementById("scienceRow");
 const hintBox = document.getElementById("hintBox");
+
 const mathAnswerBox = document.getElementById("mathAnswer");
 const wordAnswerBox = document.getElementById("wordAnswer");
+const scienceAnswerBox = document.getElementById("scienceAnswer");
+const scienceQuestionBox = document.getElementById("scienceQuestionBox");
 const wordPart1 = document.getElementById("wordPart1");
 const wordPart2 = document.getElementById("wordPart2");
 
@@ -576,7 +635,7 @@ let animationId = null;
 let selectedTile = null;
 let correctAnswer = "2";
 let lastGrab = false;
-let currentSubject = "math"; // "math", "thai", "english"
+let currentSubject = "math"; // "math", "thai", "english", "science"
 let currentLevel = 1;
 let score = 0;
 let soundEnabled = true;
@@ -623,7 +682,7 @@ const thaiQuestions = {
 
 // คลังคำศัพท์ภาษาอังกฤษ 4 ขั้น
 const englishQuestions = {
-  1: [ // ขั้น 1: คำพื้นฐาน 3-4 ตัวอักษร
+  1: [
     { part1: "C", part2: "T", ans: "A", choices: ["A", "E", "O", "U"], hint: "แปลว่า: แมว 🐱" },
     { part1: "DO", part2: "", ans: "G", choices: ["G", "K", "T", "B"], hint: "แปลว่า: สุนัข 🐶" },
     { part1: "S", part2: "N", ans: "U", choices: ["U", "A", "I", "O"], hint: "แปลว่า: พระอาทิตย์ ☀️" },
@@ -633,7 +692,7 @@ const englishQuestions = {
     { part1: "BO", part2: "K", ans: "O", choices: ["O", "A", "E", "U"], hint: "แปลว่า: หนังสือ 📖" },
     { part1: "C", part2: "R", ans: "A", choices: ["A", "O", "E", "I"], hint: "แปลว่า: รถยนต์ 🚗" }
   ],
-  2: [ // ขั้น 2: ผลไม้และสัตว์ (5-6 ตัวอักษร)
+  2: [
     { part1: "APP", part2: "E", ans: "L", choices: ["L", "R", "T", "N"], hint: "แปลว่า: แอปเปิล 🍎" },
     { part1: "TI", part2: "ER", ans: "G", choices: ["G", "J", "K", "C"], hint: "แปลว่า: เสือ 🐯" },
     { part1: "MON", part2: "EY", ans: "K", choices: ["K", "C", "G", "T"], hint: "แปลว่า: ลิง 🐒" },
@@ -641,7 +700,7 @@ const englishQuestions = {
     { part1: "RAB", part2: "IT", ans: "B", choices: ["B", "P", "D", "T"], hint: "แปลว่า: กระต่าย 🐰" },
     { part1: "ORAN", part2: "E", ans: "G", choices: ["G", "J", "C", "K"], hint: "แปลว่า: ส้ม 🍊" }
   ],
-  3: [ // ขั้น 3: คำศัพท์ในชีวิตประจำวัน
+  3: [
     { part1: "SCH", part2: "OL", ans: "O", choices: ["O", "U", "A", "E"], hint: "แปลว่า: โรงเรียน 🏫" },
     { part1: "WAT", part2: "R", ans: "E", choices: ["E", "A", "I", "O"], hint: "แปลว่า: น้ำดื่ม 💧" },
     { part1: "PEN", part2: "IL", ans: "C", choices: ["C", "S", "K", "T"], hint: "แปลว่า: ดินสอ ✏️" },
@@ -649,13 +708,49 @@ const englishQuestions = {
     { part1: "FLO", part2: "ER", ans: "W", choices: ["W", "V", "U", "M"], hint: "แปลว่า: ดอกไม้ 🌸" },
     { part1: "FAM", part2: "LY", ans: "I", choices: ["I", "E", "Y", "A"], hint: "แปลว่า: ครอบครัว 👨‍👩‍👧‍👦" }
   ],
-  4: [ // ขั้น 4: คำศัพท์ขั้นสูง (8+ ตัวอักษร)
+  4: [
     { part1: "ELEP", part2: "ANT", ans: "H", choices: ["H", "K", "T", "F"], hint: "แปลว่า: ช้าง 🐘" },
     { part1: "COMP", part2: "TER", ans: "U", choices: ["U", "O", "A", "E"], hint: "แปลว่า: คอมพิวเตอร์ 💻" },
     { part1: "DINO", part2: "AUR", ans: "S", choices: ["S", "C", "Z", "T"], hint: "แปลว่า: ไดโนเสาร์ 🦖" },
     { part1: "BUTTER", part2: "LY", ans: "F", choices: ["F", "P", "V", "B"], hint: "แปลว่า: ผีเสื้อ 🦋" },
     { part1: "ASTRON", part2: "UT", ans: "A", choices: ["A", "O", "E", "U"], hint: "แปลว่า: นักบินอวกาศ 👨‍🚀" },
     { part1: "CHOCO", part2: "ATE", ans: "L", choices: ["L", "R", "N", "T"], hint: "แปลว่า: ช็อกโกแลต 🍫" }
+  ]
+};
+
+// คลังคำถามวิชาวิทยาศาสตร์ 4 ขั้น
+const scienceQuestions = {
+  1: [ // ขั้น 1: สิ่งมีชีวิตและสิ่งแวดล้อม
+    { q: "🌱 พืชใช้ส่วนใดดูดน้ำและแร่ธาตุจากดิน?", ans: "ราก", choices: ["ราก", "ใบ", "ดอก", "ผล"] },
+    { q: "☀️ พืชสร้างอาหารได้เองโดยอาศัยแสงอาทิตย์ เรียกว่า?", ans: "สังเคราะห์แสง", choices: ["สังเคราะห์แสง", "การหายใจ", "การคายน้ำ", "การงอก"] },
+    { q: "🧊 เมื่อนำน้ำแข็งไปตากแดด จะเปลี่ยนสถานะเป็นอะไร?", ans: "ของเหลว", choices: ["ของเหลว", "แก๊ส", "ของแข็ง", "พลาสมา"] },
+    { q: "🐸 สัตว์ชนิดใดเป็นสัตว์สะเทินน้ำสะเทินบก?", ans: "กบ", choices: ["กบ", "ปลาทู", "จระเข้", "โลมา"] },
+    { q: "🐝 แมลงช่วยดอกไม้ทำหน้าที่อะไร?", ans: "ผสมเกสร", choices: ["ผสมเกสร", "สังเคราะห์แสง", "ดูดน้ำ", "ย่อยอาหาร"] },
+    { q: "💨 สิ่งมีชีวิตทุกชนิดต้องใช้แก๊สใดในการหายใจ?", ans: "ออกซิเจน", choices: ["ออกซิเจน", "ฮีเลียม", "ไนโตรเจน", "มีเทน"] }
+  ],
+  2: [ // ขั้น 2: ร่างกายมนุษย์และอาหาร 5 หมู่
+    { q: "🫀 อวัยวะใดทำหน้าที่สูบฉีดเลือดไปเลี้ยงทั่วร่างกาย?", ans: "หัวใจ", choices: ["หัวใจ", "ปอด", "กระเพาะอาหาร", "ตับ"] },
+    { q: "🫁 อวัยวะใดทำหน้าที่แลกเปลี่ยนแก๊สในการหายใจ?", ans: "ปอด", choices: ["ปอด", "ไต", "ลำไส้เล็ก", "หัวใจ"] },
+    { q: "🥩 เนื้อสัตว์ ไข่ นม และถั่ว ให้สารอาหารหลักประเภทใด?", ans: "โปรตีน", choices: ["โปรตีน", "คาร์โบไฮเดรต", "วิตามิน", "เกลือแร่"] },
+    { q: "🍚 ข้าว แป้ง และน้ำตาล ให้สารอาหารหลักประเภทใด?", ans: "คาร์โบไฮเดรต", choices: ["คาร์โบไฮเดรต", "โปรตีน", "ไขมัน", "วิตามิน"] },
+    { q: "🦷 อวัยวะใดช่วยบดเคี้ยวอาหารให้มีขนาดเล็กลง?", ans: "ฟัน", choices: ["ฟัน", "หลอดอาหาร", "ตับอ่อน", "ไต"] },
+    { q: "🍊 ผักและผลไม้ให้สารอาหารใดที่ช่วยให้ร่างกายแข็งแรง?", ans: "วิตามิน", choices: ["วิตามิน", "โปรตีน", "ไขมัน", "คาร์โบไฮเดรต"] }
+  ],
+  3: [ // ขั้น 3: แรง พลังงาน และไฟฟ้า
+    { q: "🍎 แรงที่ดึงดูดวัตถุทุกชนิดให้ตกลงสู่พื้นโลกคือแรงอะไร?", ans: "แรงโน้มถ่วง", choices: ["แรงโน้มถ่วง", "แรงแม่เหล็ก", "แรงเสียดทาน", "แรงลอยตัว"] },
+    { q: "⚡ วัสดุใดยอมให้กระแสไฟฟ้าไหลผ่านได้ดี (ตัวนำไฟฟ้า)?", ans: "ทองแดง", choices: ["ทองแดง", "พลาสติก", "ยางลบ", "ไม้แห้ง"] },
+    { q: "🧲 แม่เหล็กขั้วเหมือนกัน (เหนือ-เหนือ) เมื่อเข้าใกล้กันจะเกิดอะไร?", ans: "ผลักกัน", choices: ["ผลักกัน", "ดูดกัน", "หมุนรอบกัน", "ไม่เกิดผล"] },
+    { q: "☀️ แผงโซลาร์เซลล์เปลี่ยนพลังงานแสงอาทิตย์เป็นพลังงานใด?", ans: "พลังงานไฟฟ้า", choices: ["พลังงานไฟฟ้า", "พลังงานเสียง", "พลังงานกล", "พลังงานนิวเคลียร์"] },
+    { q: "🌈 รุ้งกินน้ำเกิดจากการหักเหของแสงอาทิตย์ผ่านสิ่งใด?", ans: "ละอองน้ำ", choices: ["ละอองน้ำ", "ก้อนหิน", "ใบไม้", "ฝุ่นควัน"] },
+    { q: "🌡️ น้ำบริสุทธิ์มีจุดเดือดที่อุณหภูมิเท่าใด?", ans: "100 °C", choices: ["100 °C", "0 °C", "50 °C", "37 °C"] }
+  ],
+  4: [ // ขั้น 4: โลก ดาราศาสตร์ และอวกาศ
+    { q: "🪐 ดาวเคราะห์ดวงใดใหญ่ที่สุดในระบบสุริยะ?", ans: "ดาวพฤหัสบดี", choices: ["ดาวพฤหัสบดี", "ดาวเสาร์", "โลก", "ดาวอังคาร"] },
+    { q: "🔴 ดาวเคราะห์ดวงใดได้รับฉายาว่า 'ดาวเคราะห์แดง'?", ans: "ดาวอังคาร", choices: ["ดาวอังคาร", "ดาวศุกร์", "ดาวพุธ", "ดาวยูเรนัส"] },
+    { q: "💍 ดาวเคราะห์ดวงใดมีวงแหวนขนาดใหญ่สวยงามชัดเจนที่สุด?", ans: "ดาวเสาร์", choices: ["ดาวเสาร์", "ดาวพุธ", "ดาวอังคาร", "โลก"] },
+    { q: "🌍 โลกหมุนรอบตัวเอง 1 รอบ ใช้เวลานานเท่าใด?", ans: "24 ชั่วโมง", choices: ["24 ชั่วโมง", "365 วัน", "30 วัน", "12 ชั่วโมง"] },
+    { q: "🌕 ปรากฏการณ์ที่ดวงจันทร์บังแสงอาทิตย์จนมืดชั่วขณะคือ?", ans: "สุริยุปราคา", choices: ["สุริยุปราคา", "จันทรุปราคา", "ข้างขึ้น", "น้ำขึ้นน้ำลง"] },
+    { q: "☀️ ศูนย์กลางของระบบสุริยะของเราคือสิ่งใด?", ans: "ดวงอาทิตย์", choices: ["ดวงอาทิตย์", "โลก", "ดวงจันทร์", "ดาวเหนือ"] }
   ]
 };
 
@@ -677,6 +772,12 @@ const levelLabels = {
     2: "ขั้น 2: ผลไม้และสัตว์",
     3: "ขั้น 3: ชีวิตประจำวัน",
     4: "ขั้น 4: คำศัพท์ขั้นสูง"
+  },
+  science: {
+    1: "ขั้น 1: สิ่งมีชีวิต/สิ่งแวดล้อม",
+    2: "ขั้น 2: ร่างกายและอาหาร",
+    3: "ขั้น 3: แรงและพลังงาน",
+    4: "ขั้น 4: โลกและอวกาศ"
   }
 };
 
@@ -751,7 +852,9 @@ const HAND_CONNECTIONS = [
 ];
 
 function getActiveAnswerBox() {
-  return currentSubject === "math" ? mathAnswerBox : wordAnswerBox;
+  if (currentSubject === "math") return mathAnswerBox;
+  if (currentSubject === "science") return scienceAnswerBox;
+  return wordAnswerBox;
 }
 
 function generateMathQuestion() {
@@ -815,12 +918,16 @@ function loadQuestion() {
   selectedTile = null;
 
   let choicesList = [];
+  const isSci = currentSubject === "science";
+
+  // ซ่อนทุกโหมดก่อน แล้วเปิดเฉพาะโหมดที่เลือก
+  equationRow.style.display = "none";
+  wordRow.style.display = "none";
+  scienceRow.style.display = "none";
+  hintBox.style.display = "none";
 
   if (currentSubject === "math") {
     equationRow.style.display = "flex";
-    wordRow.style.display = "none";
-    hintBox.style.display = "none";
-
     const q = generateMathQuestion();
     correctAnswer = q.ans;
 
@@ -831,8 +938,19 @@ function loadQuestion() {
     mathAnswerBox.textContent = "?";
     mathAnswerBox.classList.remove("correct", "hover");
     choicesList = q.choices;
+
+  } else if (currentSubject === "science") {
+    scienceRow.style.display = "flex";
+    const pool = scienceQuestions[currentLevel];
+    const q = pool[Math.floor(Math.random() * pool.length)];
+    correctAnswer = q.ans;
+
+    scienceQuestionBox.textContent = q.q;
+    scienceAnswerBox.textContent = "?";
+    scienceAnswerBox.classList.remove("correct", "hover");
+    choicesList = [...q.choices].sort(() => Math.random() - 0.5);
+
   } else {
-    equationRow.style.display = "none";
     wordRow.style.display = "flex";
     hintBox.style.display = "inline-block";
 
@@ -858,7 +976,7 @@ function loadQuestion() {
 
   const tilesContainer = document.getElementById("tiles");
   tilesContainer.innerHTML = choicesList
-    .map(val => `<div class="tile" data-value="${val}">${val}</div>`)
+    .map(val => `<div class="tile ${isSci ? "science-tile" : ""}" data-value="${val}">${val}</div>`)
     .join("");
 
   enableTouchFallback();
@@ -1131,7 +1249,7 @@ function enableTouchFallback() {
   });
 }
 
-// สลับ 3 วิชา (คณิตศาสตร์ / ภาษาไทย / ภาษาอังกฤษ)
+// สลับ 4 วิชา (คณิตศาสตร์ / ภาษาไทย / ภาษาอังกฤษ / วิทยาศาสตร์)
 subjBtns.forEach(btn => {
   btn.addEventListener("click", () => {
     subjBtns.forEach(b => b.classList.remove("active"));
