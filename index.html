@@ -32,7 +32,6 @@ h1 {
   font-weight: bold;
 }
 
-/* จัดวาง Layout หลักให้เหมาะกับจอทีวี (ซ้าย: เกม / ขวา: กล้อง) */
 #mainContainer {
   display: flex;
   flex-wrap: wrap;
@@ -125,7 +124,6 @@ h1 {
   gap: 10px;
 }
 
-/* เครื่องหมายถูกสีเขียว */
 .checkmark {
   display: inline-flex;
   align-items: center;
@@ -158,7 +156,6 @@ h1 {
   overflow: hidden;
 }
 
-/* กลับด้านภาพกล้องเหมือนกระจกเงาให้ตรงกับมือจริง */
 video, canvas {
   position: absolute;
   top: 0;
@@ -186,9 +183,11 @@ button {
   transition: 0.2s;
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled),
+button.hand-hover:not(:disabled) {
   background: #55eaff;
-  transform: translateY(-2px);
+  transform: scale(1.08);
+  box-shadow: 0 0 20px #55eaff;
 }
 
 button:disabled {
@@ -213,7 +212,6 @@ button#stop:hover:not(:disabled) {
   line-height: 1.5;
 }
 
-/* ตัวชี้ตำแหน่งนิ้วบนหน้าจอ (Virtual Cursor) */
 #handCursor {
   position: fixed;
   width: 34px;
@@ -243,7 +241,6 @@ button#stop:hover:not(:disabled) {
 <div id="status">กดปุ่ม "เปิดกล้องและเริ่ม AI" เพื่อเริ่มเล่น</div>
 
 <div id="mainContainer">
-  <!-- โซนเกมคณิตศาสตร์ -->
   <div id="game">
     <div id="question">1 + 1 = ?</div>
     <div style="color: #bceeff;">จีบนิ้วโป้งกับนิ้วชี้เพื่อหยิบตัวเลข ไปวางในช่องคำตอบ</div>
@@ -255,7 +252,6 @@ button#stop:hover:not(:disabled) {
     <button id="next">โจทย์ถัดไป ➔</button>
   </div>
 
-  <!-- โซนกล้องและ AI -->
   <div id="cameraSection">
     <div id="cameraArea">
       <video id="video" autoplay playsinline muted></video>
@@ -268,12 +264,11 @@ button#stop:hover:not(:disabled) {
     </div>
 
     <div id="help">
-      <strong>วิธีเล่น:</strong> ยกมือให้เห็นในกล้อง → <strong>แตะนิ้วโป้งกับนิ้วชี้</strong> เพื่อหยิบตัวเลข → ลากไปที่ช่องคำตอบ → <strong>แยกนิ้วออก</strong> เพื่อวาง
+      <strong>วิธีเล่น:</strong> ยกมือให้เห็นในกล้อง → <strong>แตะนิ้วโป้งกับนิ้วชี้</strong> เพื่อหยิบตัวเลขหรือกดปุ่ม → ลากไปที่ช่องคำตอบ → <strong>แยกนิ้วออก</strong> เพื่อวาง
     </div>
   </div>
 </div>
 
-<!-- เคอร์เซอร์จำลองตามนิ้วมือ -->
 <div id="handCursor"></div>
 
 <script type="module">
@@ -302,15 +297,15 @@ let selectedTile = null;
 let correctAnswer = 2;
 let lastGrab = false;
 let currentQuestion = 0;
+let autoNextTimer = null;
 
-// จุดเชื่อมต่อโครงกระดูกมือ 21 จุด (กำหนดเองเพื่อป้องกัน Error หากเวอร์ชันเปลี่ยน)
 const HAND_CONNECTIONS = [
-  [0,1],[1,2],[2,3],[3,4],       // นิ้วโป้ง
-  [0,5],[5,6],[6,7],[7,8],       // นิ้วชี้
-  [5,9],[9,10],[10,11],[11,12],  // นิ้วกลาง
-  [9,13],[13,14],[14,15],[15,16],// นิ้วนาง
-  [13,17],[17,18],[18,19],[19,20],// นิ้วก้อย
-  [0,17]                         // ฝ่ามือ
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],
+  [0,17]
 ];
 
 const questions = [
@@ -324,8 +319,12 @@ const questions = [
   { a: 4, b: 5, answer: 9 }
 ];
 
-// โหลดโจทย์คณิตศาสตร์
 function loadQuestion() {
+  if (autoNextTimer) {
+    clearTimeout(autoNextTimer);
+    autoNextTimer = null;
+  }
+
   const q = questions[currentQuestion % questions.length];
   correctAnswer = q.answer;
 
@@ -335,10 +334,9 @@ function loadQuestion() {
   feedback.innerHTML = "";
   selectedTile = null;
 
-  // สร้างตัวเลือกไม่ให้ซ้ำกัน
   const choices = new Set([correctAnswer]);
   while (choices.size < 4) {
-    const offset = Math.floor(Math.random() * 5) - 2; // -2 ถึง +2
+    const offset = Math.floor(Math.random() * 5) - 2;
     const candidate = correctAnswer + offset;
     if (candidate > 0) choices.add(candidate);
   }
@@ -349,7 +347,6 @@ function loadQuestion() {
     .map(n => `<div class="tile" data-number="${n}">${n}</div>`)
     .join("");
 
-  // เปิดใช้งานการลากด้วยเมาส์/นิ้วสัมผัสบนจอเผื่อใช้ทดสอบ
   enableTouchFallback();
 }
 
@@ -361,7 +358,6 @@ function findTileAt(x, y) {
   const tiles = document.querySelectorAll(".tile");
   for (const tile of tiles) {
     const r = tile.getBoundingClientRect();
-    // ขยายขอบเขตการหยิบเล็กน้อย (+15px) เพื่อให้หยิบง่ายขึ้น
     if (x >= r.left - 15 && x <= r.right + 15 && y >= r.top - 15 && y <= r.bottom + 15) {
       return tile;
     }
@@ -374,26 +370,37 @@ function isInsideAnswer(x, y) {
   return x >= r.left - 20 && x <= r.right + 20 && y >= r.top - 20 && y <= r.bottom + 20;
 }
 
+// ตรวจสอบว่านิ้วชี้ตรงกับปุ่ม "โจทย์ถัดไป" หรือไม่
+function isOverNextButton(x, y) {
+  const r = nextBtn.getBoundingClientRect();
+  return x >= r.left - 15 && x <= r.right + 15 && y >= r.top - 15 && y <= r.bottom + 15;
+}
+
 function checkAnswer(tile) {
   const value = Number(tile.dataset.number);
   answerBox.textContent = value;
 
   if (value === correctAnswer) {
     answerBox.style.borderColor = "#00e676";
-    feedback.innerHTML = `<span class="checkmark">✔</span> <span style="color:#4dff8a;">ถูกต้อง! ยอดเยี่ยมมาก!</span>`;
+    feedback.innerHTML = `<span class="checkmark">✔</span> <span style="color:#4dff8a;">ถูกต้อง! กำลังไปข้อถัดไป...</span>`;
+    
+    // เปลี่ยนโจทย์อัตโนมัติใน 2 วินาที
+    if (autoNextTimer) clearTimeout(autoNextTimer);
+    autoNextTimer = setTimeout(() => {
+      currentQuestion++;
+      loadQuestion();
+    }, 2000);
   } else {
     answerBox.style.borderColor = "#ff5e5e";
     feedback.innerHTML = `<span style="color:#ff7474;">✖ ยังไม่ถูก ลองหยิบตัวอื่นดูนะ!</span>`;
   }
 }
 
-// ฟังก์ชันเปิดกล้องและโหลด MediaPipe AI
 async function startCamera() {
   if (running) return;
   startBtn.disabled = true;
 
   try {
-    // 1. โหลดโมเดล AI (โหลดครั้งเดียวเก็บไว้ใช้ต่อได้)
     if (!handLandmarker) {
       statusText.textContent = "กำลังดาวน์โหลดโมเดล AI ตรวจจับมือ (รอสักครู่)...";
       const vision = await FilesetResolver.forVisionTasks(
@@ -411,7 +418,6 @@ async function startCamera() {
       });
     }
 
-    // 2. ขออนุญาตเปิดกล้องหน้าของ Tab S9
     statusText.textContent = "กำลังเปิดกล้อง...";
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: {
@@ -424,7 +430,6 @@ async function startCamera() {
 
     video.srcObject = cameraStream;
 
-    // รอให้ข้อมูลวิดีโอพร้อมจริงๆ ก่อนเริ่มวาด
     await new Promise((resolve) => {
       video.onloadedmetadata = () => {
         video.play();
@@ -451,7 +456,6 @@ async function startCamera() {
   }
 }
 
-// ลูปตรวจจับมือแบบเรียลไทม์
 function detectHands() {
   if (!running || !handLandmarker) return;
 
@@ -462,7 +466,6 @@ function detectHands() {
     if (result.landmarks && result.landmarks.length > 0) {
       const hand = result.landmarks[0];
 
-      // 1. วาดเส้นโครงกระดูกมือ (ไม่ต้องกลับด้าน X เพราะ CSS scaleX(-1) กลับให้แล้ว)
       ctx.strokeStyle = "#00eaff";
       ctx.lineWidth = 3;
       for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
@@ -474,7 +477,6 @@ function detectHands() {
         ctx.stroke();
       }
 
-      // วาดจุดข้อต่อทั้ง 21 จุด
       ctx.fillStyle = "#ffe66d";
       for (const point of hand) {
         ctx.beginPath();
@@ -482,28 +484,23 @@ function detectHands() {
         ctx.fill();
       }
 
-      // 2. คำนวณจุดกึ่งกลางระหว่างปลายนิ้วโป้ง (4) และปลายนิ้วชี้ (8)
       const thumb = hand[4];
       const index = hand[8];
       const pinchX = (thumb.x + index.x) / 2;
       const pinchY = (thumb.y + index.y) / 2;
 
-      // วาดวงกลมที่จุดหยิบในกรอบกล้อง
       ctx.fillStyle = "#00ffcc";
       ctx.beginPath();
       ctx.arc(pinchX * canvas.width, pinchY * canvas.height, 10, 0, Math.PI * 2);
       ctx.fill();
 
-      // แปลงพิกัดกล้องเป็นพิกัดหน้าจอ (กลับด้านซ้าย-ขวาให้ตรงกับสายตา)
       const screenX = (1 - pinchX) * window.innerWidth;
       const screenY = pinchY * window.innerHeight;
 
-      // แสดงเคอร์เซอร์บนหน้าจอ
       handCursor.style.display = "block";
       handCursor.style.left = screenX + "px";
       handCursor.style.top = screenY + "px";
 
-      // ตรวจจับการจีบนิ้ว (ปรับระยะเป็น 0.075 เพื่อให้หยิบง่ายและไม่หลุดง่าย)
       const grabbing = distance(thumb, index) < 0.075;
 
       if (grabbing) {
@@ -512,16 +509,30 @@ function detectHands() {
         handCursor.classList.remove("grabbing");
       }
 
-      // จังหวะเริ่มจีบนิ้ว -> หยิบตัวเลข
+      // ไฮไลต์ปุ่ม "โจทย์ถัดไป" เมื่อเลื่อนมือไปชี้
+      if (!selectedTile && isOverNextButton(screenX, screenY)) {
+        nextBtn.classList.add("hand-hover");
+      } else {
+        nextBtn.classList.remove("hand-hover");
+      }
+
+      // จังหวะเริ่มจีบนิ้ว
       if (grabbing && !lastGrab) {
-        selectedTile = findTileAt(screenX, screenY);
-        if (selectedTile) {
-          selectedTile.classList.add("selected");
-          statusText.textContent = `กำลังหยิบเลข ${selectedTile.dataset.number}`;
+        // 1. ตรวจสอบว่าจีบนิ้วโดนปุ่ม "โจทย์ถัดไป" หรือไม่
+        if (isOverNextButton(screenX, screenY)) {
+          nextBtn.click();
+          statusText.textContent = "เปลี่ยนเป็นโจทย์ข้อถัดไปแล้ว!";
+        } else {
+          // 2. ถ้าไม่ใช่ปุ่ม ให้หยิบป้ายตัวเลข
+          selectedTile = findTileAt(screenX, screenY);
+          if (selectedTile) {
+            selectedTile.classList.add("selected");
+            statusText.textContent = `กำลังหยิบเลข ${selectedTile.dataset.number}`;
+          }
         }
       }
 
-      // จังหวะกำลังถือ -> ลากตัวเลขตามมือ
+      // จังหวะกำลังถือตัวเลข -> ลากตามมือ
       if (grabbing && selectedTile) {
         selectedTile.style.position = "fixed";
         selectedTile.style.left = (screenX - 50) + "px";
@@ -544,7 +555,6 @@ function detectHands() {
           checkAnswer(selectedTile);
         }
 
-        // คืนค่าตำแหน่งปุ่มตัวเลขกลับเข้าแถวเดิม
         selectedTile.style.position = "";
         selectedTile.style.left = "";
         selectedTile.style.top = "";
@@ -559,13 +569,13 @@ function detectHands() {
       lastGrab = grabbing;
     } else {
       handCursor.style.display = "none";
+      nextBtn.classList.remove("hand-hover");
     }
   }
 
   animationId = requestAnimationFrame(detectHands);
 }
 
-// ฟังก์ชันปิดกล้อง
 function stopCamera() {
   running = false;
   if (animationId) cancelAnimationFrame(animationId);
@@ -578,18 +588,18 @@ function stopCamera() {
   video.srcObject = null;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   handCursor.style.display = "none";
+  nextBtn.classList.remove("hand-hover");
 
   startBtn.disabled = false;
   stopBtn.disabled = true;
   statusText.textContent = "ปิดกล้องเรียบร้อยแล้ว";
 }
 
-// ระบบสำรอง: ใช้เมาส์หรือนิ้วแตะลากบนหน้าจอได้ด้วย (สำหรับทดสอบปุ่มและตรวจคำตอบ)
 function enableTouchFallback() {
   const tiles = document.querySelectorAll(".tile");
   tiles.forEach(tile => {
     tile.addEventListener("pointerdown", (e) => {
-      if (running) return; // ถ้าเปิดกล้องอยู่ให้ใช้มือควบคุมเป็นหลัก
+      if (running) return;
       tile.setPointerCapture(e.pointerId);
       tile.classList.add("selected");
       tile.style.position = "fixed";
@@ -621,7 +631,6 @@ function enableTouchFallback() {
   });
 }
 
-// ผูกคำสั่งกับปุ่มทั้ง 3 ปุ่ม
 startBtn.addEventListener("click", startCamera);
 stopBtn.addEventListener("click", stopCamera);
 nextBtn.addEventListener("click", () => {
@@ -629,7 +638,6 @@ nextBtn.addEventListener("click", () => {
   loadQuestion();
 });
 
-// เริ่มต้นโหลดโจทย์แรก
 loadQuestion();
 </script>
 
