@@ -4,118 +4,166 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MOND HAND GAME AI</title>
+<title>MOND HAND GAME</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: #071225;
-  color: white;
   font-family: Arial, sans-serif;
+  color: white;
+  background: linear-gradient(135deg,#07152f,#102c59,#172d72);
   text-align: center;
-}
-
-header {
-  padding: 18px;
-  background: #10294b;
-  border-bottom: 2px solid #00cfff;
+  overflow-x: hidden;
 }
 
 h1 {
-  color: #48d9ff;
-  margin: 5px;
-  font-size: 30px;
-}
-
-main {
-  padding: 15px;
-}
-
-#cameraBox {
-  position: relative;
-  width: min(95vw, 850px);
-  margin: 20px auto;
-  aspect-ratio: 4 / 3;
-  background: #14233c;
-  border: 2px solid #36cfff;
-  border-radius: 15px;
-  overflow: hidden;
-}
-
-video, canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scaleX(-1);
-}
-
-#status {
-  color: #ffd166;
-  font-size: 18px;
+  font-size: clamp(28px,5vw,52px);
+  color: #55eaff;
+  text-shadow: 0 0 20px #00cfff;
   margin: 15px;
 }
 
-#points {
-  color: #53f5ad;
-  font-size: 22px;
+#status {
+  font-size: 20px;
+  color: #ffe66d;
+  margin: 10px;
+}
+
+#game {
+  width: min(950px,96vw);
+  margin: auto;
+  padding: 20px;
+  border: 2px solid #36dfff;
+  border-radius: 25px;
+  background: #07152dcc;
+  box-shadow: 0 0 25px #00bfff66;
+}
+
+#question {
+  font-size: clamp(42px,7vw,75px);
+  margin: 15px;
+}
+
+#answer {
+  min-height: 100px;
+  width: 220px;
+  margin: 15px auto;
+  border: 4px dashed #55eaff;
+  border-radius: 20px;
+  font-size: 60px;
+  color: #ffe66d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#tiles {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 25px;
+}
+
+.tile {
+  width: 95px;
+  height: 95px;
+  border-radius: 20px;
+  background: linear-gradient(135deg,#00bfff,#345dff);
+  box-shadow: 0 5px 20px #008cff88;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 48px;
+  font-weight: bold;
+  user-select: none;
+  touch-action: none;
+}
+
+.tile.selected {
+  background: #ff9f1c;
+  transform: scale(1.1);
 }
 
 button {
-  background: #087fdb;
+  background: #00cfff;
+  color: #00152c;
   border: 0;
-  color: white;
   padding: 15px 25px;
-  border-radius: 12px;
-  font-size: 18px;
-  margin: 8px;
+  border-radius: 14px;
+  font-size: 20px;
+  font-weight: bold;
   cursor: pointer;
+  margin: 8px;
 }
 
-button:disabled {
-  opacity: .5;
+#feedback {
+  font-size: 30px;
+  min-height: 45px;
+  margin: 15px;
 }
 
-.info {
-  color: #b9d5f5;
-  font-size: 14px;
+#cameraArea {
+  position: relative;
+  width: min(640px,95vw);
+  margin: 20px auto;
+}
+
+video, canvas {
+  width: 100%;
+  border-radius: 15px;
+}
+
+canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+#help {
+  color: #bceeff;
+  font-size: 17px;
+  padding: 10px;
 }
 </style>
 </head>
 
 <body>
 
-<header>
-  <h1>MOND HAND GAME</h1>
-  <p>AI HAND TRACKING SYSTEM</p>
-</header>
+<h1>MOND HAND GAME</h1>
+<div id="status">กำลังเตรียมระบบ AI...</div>
 
-<main>
+<div id="game">
+  <div id="question">1 + 1 = ?</div>
 
-  <h2>ระบบตรวจจับโครงกระดูกมือ</h2>
+  <div>ลากตัวเลขไปวางในช่องคำตอบ</div>
+  <div id="answer">?</div>
 
-  <div id="cameraBox">
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="canvas"></canvas>
+  <div id="tiles">
+    <div class="tile" data-number="1">1</div>
+    <div class="tile" data-number="2">2</div>
+    <div class="tile" data-number="3">3</div>
+    <div class="tile" data-number="4">4</div>
   </div>
 
-  <div id="status">กดปุ่มเพื่อเริ่มระบบ AI</div>
+  <div id="feedback"></div>
+  <button id="next">โจทย์ถัดไป</button>
+</div>
 
-  <div id="points">จำนวนมือ: 0</div>
+<div id="cameraArea">
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="canvas"></canvas>
+</div>
 
-  <button id="start">เปิดกล้องและเริ่ม AI</button>
-  <button id="stop" disabled>ปิดกล้อง</button>
+<div id="help">
+  วิธีเล่น: ใช้นิ้วโป้งแตะนิ้วชี้เพื่อหยิบตัวเลข
+  ขยับมือไปยังช่องคำตอบ แล้วแยกนิ้วเพื่อปล่อย
+</div>
 
-  <p class="info">
-    ยกมือให้กล้องเห็น แล้วลองขยับนิ้ว
-  </p>
-
-</main>
+<button id="start">เปิดกล้องและเริ่ม AI</button>
+<button id="stop">ปิดกล้อง</button>
 
 <script type="module">
 import {
@@ -126,199 +174,255 @@ import {
 const video = document.getElementById("video");
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
+const statusText = document.getElementById("status");
+const answerBox = document.getElementById("answer");
+const feedback = document.getElementById("feedback");
 
-const status = document.getElementById("status");
-const points = document.getElementById("points");
-const start = document.getElementById("start");
-const stop = document.getElementById("stop");
-
-let handLandmarker = null;
-let cameraStream = null;
-let animationId = null;
-let lastVideoTime = -1;
+let handLandmarker;
+let cameraStream;
 let running = false;
+let selectedTile = null;
+let correctAnswer = 2;
+let lastGrab = false;
+let currentQuestion = 0;
 
-const connections = [
-  [0,1],[1,2],[2,3],[3,4],
-  [0,5],[5,6],[6,7],[7,8],
-  [5,9],[9,10],[10,11],[11,12],
-  [9,13],[13,14],[14,15],[15,16],
-  [13,17],[17,18],[18,19],[19,20],
-  [0,17]
+const questions = [
+  {a:1,b:1,answer:2},
+  {a:2,b:1,answer:3},
+  {a:2,b:2,answer:4},
+  {a:3,b:2,answer:5},
+  {a:3,b:3,answer:6},
+  {a:4,b:2,answer:6}
 ];
 
-async function setupAI() {
-  status.textContent = "กำลังโหลด MediaPipe AI...";
+function loadQuestion() {
+  const q = questions[currentQuestion % questions.length];
+  correctAnswer = q.answer;
 
-  const vision = await FilesetResolver.forVisionTasks(
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  document.getElementById("question").textContent =
+    `${q.a} + ${q.b} = ?`;
+
+  answerBox.textContent = "?";
+  feedback.textContent = "";
+
+  const numbers = [
+    correctAnswer,
+    correctAnswer + 1,
+    Math.max(1, correctAnswer - 1),
+    correctAnswer + 2
+  ].sort(() => Math.random() - 0.5);
+
+  document.getElementById("tiles").innerHTML =
+    numbers.map(n =>
+      `<div class="tile" data-number="${n}">${n}</div>`
+    ).join("");
+}
+
+function distance(a,b) {
+  return Math.hypot(a.x-b.x,a.y-b.y);
+}
+
+function findTile(x,y) {
+  const tiles = document.querySelectorAll(".tile");
+
+  for (const tile of tiles) {
+    const r = tile.getBoundingClientRect();
+
+    if (
+      x >= r.left && x <= r.right &&
+      y >= r.top && y <= r.bottom
+    ) return tile;
+  }
+
+  return null;
+}
+
+function isInsideAnswer(x,y) {
+  const r = answerBox.getBoundingClientRect();
+
+  return (
+    x >= r.left && x <= r.right &&
+    y >= r.top && y <= r.bottom
   );
+}
 
-  const options = {
-    baseOptions: {
-      modelAssetPath:
-        "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-      delegate: "GPU"
-    },
-    runningMode: "VIDEO",
-    numHands: 2
-  };
+function checkAnswer(tile) {
+  const value = Number(tile.dataset.number);
+  answerBox.textContent = value;
 
+  if (value === correctAnswer) {
+    feedback.textContent = "ถูกต้อง! ยอดเยี่ยม!";
+    feedback.style.color = "#4dff8a";
+  } else {
+    feedback.textContent = "ยังไม่ถูก ลองอีกครั้ง!";
+    feedback.style.color = "#ff7474";
+  }
+}
+
+async function startCamera() {
   try {
-    handLandmarker = await HandLandmarker.createFromOptions(
-      vision, options
-    );
-  } catch (gpuError) {
-    console.warn("GPU ไม่พร้อม กำลังใช้ CPU", gpuError);
+    statusText.textContent = "กำลังโหลด AI...";
 
-    options.baseOptions.delegate = "CPU";
+    const vision = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
 
     handLandmarker = await HandLandmarker.createFromOptions(
-      vision, options
+      vision,
+      {
+        baseOptions: {
+          modelAssetPath:
+            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numHands: 1
+      }
     );
+
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+
+    video.srcObject = cameraStream;
+    await video.play();
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    running = true;
+    statusText.textContent = "AI พร้อมใช้งานแล้ว!";
+    requestAnimationFrame(detectHands);
+
+  } catch (error) {
+    console.error(error);
+    statusText.textContent = "เกิดข้อผิดพลาด: " + error.message;
   }
-}
-
-async function openCamera() {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error("เบราว์เซอร์ไม่รองรับกล้อง กรุณาเปิดเว็บไซต์ผ่าน HTTPS");
-  }
-
-  cameraStream = await navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: {
-      facingMode: "user",
-      width: { ideal: 1280 },
-      height: { ideal: 720 }
-    }
-  });
-
-  video.srcObject = cameraStream;
-
-  await new Promise((resolve, reject) => {
-    video.onloadedmetadata = resolve;
-    video.onerror = reject;
-  });
-
-  await video.play();
-
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-}
-
-function drawHands(result) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  const hands = result.landmarks || [];
-
-  points.textContent = "จำนวนมือ: " + hands.length;
-
-  for (const hand of hands) {
-
-    // วาดเส้นเชื่อมข้อต่อ
-    ctx.strokeStyle = "#00eaff";
-    ctx.lineWidth = 5;
-
-    for (const [a,b] of connections) {
-      ctx.beginPath();
-      ctx.moveTo(
-        hand[a].x * canvas.width,
-        hand[a].y * canvas.height
-      );
-      ctx.lineTo(
-        hand[b].x * canvas.width,
-        hand[b].y * canvas.height
-      );
-      ctx.stroke();
-    }
-
-    // วาดจุดทั้ง 21 จุด
-    for (const p of hand) {
-      ctx.beginPath();
-      ctx.arc(
-        p.x * canvas.width,
-        p.y * canvas.height,
-        7,
-        0,
-        Math.PI * 2
-      );
-
-      ctx.fillStyle = "#00ff99";
-      ctx.fill();
-
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
-  }
-
-  status.textContent = hands.length > 0
-    ? "ตรวจพบมือแล้ว! AI กำลังติดตามมือ"
-    : "ยังไม่พบมือ กรุณายกมือหน้ากล้อง";
 }
 
 function detectHands() {
-  if (!running) return;
+  if (!running || !handLandmarker) return;
 
-  if (
-    video.readyState >= 2 &&
-    video.currentTime !== lastVideoTime
-  ) {
-    lastVideoTime = video.currentTime;
-
+  if (video.readyState >= 2) {
     const result = handLandmarker.detectForVideo(
       video,
       performance.now()
     );
 
-    drawHands(result);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    if (result.landmarks.length > 0) {
+      const hand = result.landmarks[0];
+
+      const thumb = hand[4];
+      const index = hand[8];
+
+      const x = (1 - index.x) * canvas.width;
+      const y = index.y * canvas.height;
+
+      // วาดจุดปลายนิ้ว
+      ctx.fillStyle = "#00ffcc";
+      ctx.beginPath();
+      ctx.arc(x,y,12,0,Math.PI*2);
+      ctx.fill();
+
+      // ตรวจจับการจีบนิ้ว
+      const grabbing = distance(thumb,index) < 0.055;
+
+      const screenX =
+        (1 - index.x) * window.innerWidth;
+
+      const screenY =
+        index.y * window.innerHeight;
+
+      if (grabbing && !lastGrab) {
+        selectedTile = findTile(screenX,screenY);
+
+        if (selectedTile) {
+          selectedTile.classList.add("selected");
+          statusText.textContent = "กำลังหยิบตัวเลข!";
+        }
+      }
+
+      if (grabbing && selectedTile) {
+        selectedTile.style.position = "fixed";
+        selectedTile.style.left = screenX - 47 + "px";
+        selectedTile.style.top = screenY - 47 + "px";
+        selectedTile.style.zIndex = "999";
+        selectedTile.style.pointerEvents = "none";
+      }
+
+      if (!grabbing && lastGrab && selectedTile) {
+        selectedTile.style.position = "";
+        selectedTile.style.left = "";
+        selectedTile.style.top = "";
+        selectedTile.style.zIndex = "";
+        selectedTile.style.pointerEvents = "";
+        selectedTile.classList.remove("selected");
+
+        if (isInsideAnswer(screenX,screenY)) {
+          checkAnswer(selectedTile);
+        }
+
+        selectedTile = null;
+        statusText.textContent = "AI พร้อมใช้งานแล้ว!";
+      }
+
+      lastGrab = grabbing;
+    }
+
+    // วาดเส้นโครงกระดูกมือ
+    if (result.landmarks.length > 0) {
+      const hand = result.landmarks[0];
+
+      const connections = HandLandmarker.HAND_CONNECTIONS;
+
+      ctx.strokeStyle = "#00eaff";
+      ctx.lineWidth = 3;
+
+      for (const connection of connections) {
+        const a = hand[connection.start];
+        const b = hand[connection.end];
+
+        ctx.beginPath();
+        ctx.moveTo(
+          (1-a.x)*canvas.width,
+          a.y*canvas.height
+        );
+        ctx.lineTo(
+          (1-b.x)*canvas.width,
+          b.y*canvas.height
+        );
+        ctx.stroke();
+      }
+    }
   }
 
-  animationId = requestAnimationFrame(detectHands);
+  requestAnimationFrame(detectHands);
 }
 
-start.addEventListener("click", async () => {
-  start.disabled = true;
+document.getElementById("start").addEventListener("click",startCamera);
 
-  try {
-    await setupAI();
-    await openCamera();
-
-    running = true;
-    stop.disabled = false;
-
-    status.textContent = "กล้องพร้อมแล้ว! ยกมือให้ AI ตรวจจับ";
-
-    detectHands();
-
-  } catch (error) {
-    console.error(error);
-    status.textContent = "เกิดข้อผิดพลาด: " + error.message;
-    start.disabled = false;
-  }
-});
-
-stop.addEventListener("click", () => {
+document.getElementById("stop").addEventListener("click",() => {
   running = false;
-
-  if (animationId) {
-    cancelAnimationFrame(animationId);
-  }
 
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
-    cameraStream = null;
   }
 
   video.srcObject = null;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  points.textContent = "จำนวนมือ: 0";
-  status.textContent = "ปิดกล้องแล้ว";
-
-  start.disabled = false;
-  stop.disabled = true;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  statusText.textContent = "ปิดกล้องแล้ว";
 });
+
+document.getElementById("next").addEventListener("click",() => {
+  currentQuestion++;
+  loadQuestion();
+});
+
+loadQuestion();
+statusText.textContent = "กดเปิดกล้องเพื่อเริ่มเล่น";
 </script>
 
 </body>
