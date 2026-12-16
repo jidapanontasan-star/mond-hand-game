@@ -74,23 +74,24 @@ body {
 #scoreDisplay { color: #37474f; }
 #levelTitle { color: #ff6d00; }
 
-/* แถบเลือกวิชา (คณิตศาสตร์ / ภาษาไทย) */
+/* แถบเลือกวิชา (คณิตศาสตร์ / ภาษาไทย / ภาษาอังกฤษ) */
 #subjectSelector {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   margin: 4px auto 8px;
   width: min(1350px, 96vw);
 }
 
 .subj-btn {
-  padding: 8px 24px;
+  padding: 7px 20px;
   border-radius: 22px;
   border: 3px solid #ffffff;
   background: rgba(255, 255, 255, 0.9);
   color: #37474f;
   font-family: 'Kanit', sans-serif;
-  font-size: clamp(16px, 2vw, 21px);
+  font-size: clamp(15px, 1.9vw, 20px);
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 0 #b0bec5;
@@ -178,7 +179,7 @@ body {
   align-items: center;
 }
 
-/* คำใบ้สำหรับวิชาภาษาไทย */
+/* คำใบ้สำหรับวิชาภาษาไทยและภาษาอังกฤษ */
 #hintBox {
   display: none;
   background: rgba(255, 255, 255, 0.92);
@@ -202,8 +203,8 @@ body {
   margin: 8px 0 22px;
 }
 
-/* แถวการ์ดคำศัพท์ภาษาไทย */
-#thaiWordRow {
+/* แถวการ์ดคำศัพท์ภาษาไทย / ภาษาอังกฤษ */
+#wordRow {
   display: none;
   justify-content: center;
   align-items: center;
@@ -227,8 +228,8 @@ body {
   position: relative;
 }
 
-.thai-card {
-  min-width: clamp(110px, 15vw, 190px);
+.word-card {
+  min-width: clamp(95px, 13vw, 175px);
   padding: 0 18px;
   height: clamp(88px, 11.5vw, 140px);
   background: linear-gradient(180deg, #ffffff 65%, #fff8e1 100%);
@@ -238,10 +239,18 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Kanit', sans-serif;
+  font-family: 'Fredoka', 'Kanit', sans-serif;
   font-size: clamp(38px, 5vw, 66px);
   font-weight: 700;
   color: #4e342e;
+  letter-spacing: 2px;
+}
+
+.word-card.english-mode {
+  background: linear-gradient(180deg, #ffffff 65%, #f3e5f5 100%);
+  border-color: #ab47bc;
+  box-shadow: 0 8px 0 #7b1fa2, 0 12px 20px rgba(0,0,0,0.2);
+  color: #4a148c;
 }
 
 #num1Box { color: #ff7043; }
@@ -249,7 +258,7 @@ body {
 #num2Box { color: #8e24aa; }
 #eqSign  { color: #29b6f6; }
 
-/* ช่องคำตอบ (?) ใช้ร่วมกันทั้งคณิตและไทย */
+/* ช่องคำตอบ (?) ใช้ร่วมกันทุกวิชา */
 .answer-dropzone {
   color: #e53935 !important;
   border: 4px dashed #0288d1 !important;
@@ -469,10 +478,11 @@ video, canvas {
   </div>
 </div>
 
-<!-- ปุ่มสลับวิชา: คณิตศาสตร์ / ภาษาไทย -->
+<!-- ปุ่มสลับ 3 วิชา: คณิตศาสตร์ / ภาษาไทย / ภาษาอังกฤษ -->
 <div id="subjectSelector">
   <button class="subj-btn active" data-subject="math">🔢 วิชาคณิตศาสตร์</button>
   <button class="subj-btn" data-subject="thai">🇹🇭 วิชาภาษาไทย</button>
+  <button class="subj-btn" data-subject="english">🇬🇧 วิชาภาษาอังกฤษ</button>
 </div>
 
 <!-- แถบเลือกระดับความยาก -->
@@ -487,8 +497,8 @@ video, canvas {
 
 <div id="mainContainer">
   <div id="game">
-    <!-- คำใบ้สำหรับวิชาภาษาไทย -->
-    <div id="hintBox">คำใบ้: สัตว์เลี้ยงร้องเหมียวๆ</div>
+    <!-- คำใบ้สำหรับวิชาภาษาไทยและภาษาอังกฤษ -->
+    <div id="hintBox">คำใบ้</div>
 
     <!-- โหมดคณิตศาสตร์ -->
     <div id="equationRow">
@@ -499,11 +509,11 @@ video, canvas {
       <div id="mathAnswer" class="eq-card answer-dropzone">?</div>
     </div>
 
-    <!-- โหมดภาษาไทย -->
-    <div id="thaiWordRow">
-      <div id="thaiPart1" class="thai-card">แม</div>
-      <div id="thaiAnswer" class="eq-card answer-dropzone">?</div>
-      <div id="thaiPart2" class="thai-card"></div>
+    <!-- โหมดภาษาไทย และ ภาษาอังกฤษ -->
+    <div id="wordRow">
+      <div id="wordPart1" class="word-card"></div>
+      <div id="wordAnswer" class="eq-card answer-dropzone">?</div>
+      <div id="wordPart2" class="word-card"></div>
     </div>
 
     <div id="tiles"></div>
@@ -551,10 +561,12 @@ const levelBtns = document.querySelectorAll(".lvl-btn");
 const subjBtns = document.querySelectorAll(".subj-btn");
 
 const equationRow = document.getElementById("equationRow");
-const thaiWordRow = document.getElementById("thaiWordRow");
+const wordRow = document.getElementById("wordRow");
 const hintBox = document.getElementById("hintBox");
 const mathAnswerBox = document.getElementById("mathAnswer");
-const thaiAnswerBox = document.getElementById("thaiAnswer");
+const wordAnswerBox = document.getElementById("wordAnswer");
+const wordPart1 = document.getElementById("wordPart1");
+const wordPart2 = document.getElementById("wordPart2");
 
 let handLandmarker = null;
 let cameraStream = null;
@@ -564,48 +576,86 @@ let animationId = null;
 let selectedTile = null;
 let correctAnswer = "2";
 let lastGrab = false;
-let currentSubject = "math"; // "math" หรือ "thai"
+let currentSubject = "math"; // "math", "thai", "english"
 let currentLevel = 1;
 let score = 0;
 let soundEnabled = true;
 let autoNextTimer = null;
 let isAnswered = false;
 
-// คลังคำศัพท์ภาษาไทยแบ่งตามระดับความยาก 4 ขั้น
+// คลังคำศัพท์ภาษาไทย 4 ขั้น
 const thaiQuestions = {
-  1: [ // ขั้น 1: คำพื้นฐาน ตัวสะกดตรงมาตรา
-    { part1: "แม", part2: "", ans: "ว", choices: ["ว", "ง", "ม", "น"], hint: "คำใบ้: สัตว์เลี้ยงร้องเหมียวๆ" },
-    { part1: "ช้า", part2: "", ans: "ง", choices: ["ง", "น", "ม", "ก"], hint: "คำใบ้: สัตว์ตัวใหญ่มีงวงยาว" },
-    { part1: "บ้า", part2: "", ans: "น", choices: ["น", "ม", "ง", "ย"], hint: "คำใบ้: ที่อยู่อาศัยของเรา" },
-    { part1: "โร", part2: "เรียน", ans: "ง", choices: ["ง", "น", "ม", "ล"], hint: "คำใบ้: สถานที่ไปเรียนหนังสือ" },
-    { part1: "ป", part2: "า", ans: "ล", choices: ["ล", "ร", "ว", "น"], hint: "คำใบ้: สัตว์น้ำว่ายอยู่ในคลอง" },
-    { part1: "ด", part2: "กไม้", ans: "อ", choices: ["อ", "า", "ี", "ู"], hint: "คำใบ้: มีกลิ่นหอม สีสันสวยงาม" },
-    { part1: "น", part2: "ก", ans: "ก", choices: ["ก", "ด", "บ", "ง"], hint: "คำใบ้: สัตว์มีปีกบินได้บนท้องฟ้า" },
-    { part1: "ส้", part2: "", ans: "ม", choices: ["ม", "น", "ง", "ว"], hint: "คำใบ้: ผลไม้ลูกกลมสีส้ม รสเปรี้ยวหวาน" }
+  1: [
+    { part1: "แม", part2: "", ans: "ว", choices: ["ว", "ง", "ม", "น"], hint: "คำใบ้: สัตว์เลี้ยงร้องเหมียวๆ 🐱" },
+    { part1: "ช้า", part2: "", ans: "ง", choices: ["ง", "น", "ม", "ก"], hint: "คำใบ้: สัตว์ตัวใหญ่มีงวงยาว 🐘" },
+    { part1: "บ้า", part2: "", ans: "น", choices: ["น", "ม", "ง", "ย"], hint: "คำใบ้: ที่อยู่อาศัยของเรา 🏠" },
+    { part1: "โร", part2: "เรียน", ans: "ง", choices: ["ง", "น", "ม", "ล"], hint: "คำใบ้: สถานที่ไปเรียนหนังสือ 🏫" },
+    { part1: "ป", part2: "า", ans: "ล", choices: ["ล", "ร", "ว", "น"], hint: "คำใบ้: สัตว์น้ำว่ายอยู่ในคลอง 🐟" },
+    { part1: "ด", part2: "กไม้", ans: "อ", choices: ["อ", "า", "ี", "ู"], hint: "คำใบ้: มีกลิ่นหอม สีสันสวยงาม 🌸" },
+    { part1: "น", part2: "ก", ans: "ก", choices: ["ก", "ด", "บ", "ง"], hint: "คำใบ้: สัตว์มีปีกบินได้บนท้องฟ้า 🐦" },
+    { part1: "ส้", part2: "", ans: "ม", choices: ["ม", "น", "ง", "ว"], hint: "คำใบ้: ผลไม้ลูกกลมสีส้ม รสเปรี้ยวหวาน 🍊" }
   ],
-  2: [ // ขั้น 2: คำควบกล้ำ และ อักษรนำ
-    { part1: "ป", part2: "ูก", ans: "ล", choices: ["ล", "ร", "ว", "น"], hint: "คำใบ้: นำต้นไม้ลงดินให้เติบโต" },
-    { part1: "ก", part2: "าบ", ans: "ร", choices: ["ร", "ล", "ว", "ย"], hint: "คำใบ้: แสดงความเคารพผู้ใหญ่" },
-    { part1: "ห", part2: "วก", ans: "ม", choices: ["ม", "น", "ง", "ว"], hint: "คำใบ้: สิ่งของสวมศีรษะกันแดด" },
-    { part1: "ค", part2: "าย", ans: "ว", choices: ["ว", "ร", "ล", "ง"], hint: "คำใบ้: สัตว์ช่วยชาวนาไถนา" },
-    { part1: "ห", part2: "ังสือ", ans: "น", choices: ["น", "ม", "ง", "ล"], hint: "คำใบ้: ใช้สำหรับอ่านหาความรู้" },
-    { part1: "ก", part2: "้วย", ans: "ล", choices: ["ล", "ร", "ว", "ม"], hint: "คำใบ้: ผลไม้สีเหลือง ลิงชอบกิน" }
+  2: [
+    { part1: "ป", part2: "ูก", ans: "ล", choices: ["ล", "ร", "ว", "น"], hint: "คำใบ้: นำต้นไม้ลงดินให้เติบโต 🌱" },
+    { part1: "ก", part2: "าบ", ans: "ร", choices: ["ร", "ล", "ว", "ย"], hint: "คำใบ้: แสดงความเคารพผู้ใหญ่ 🙏" },
+    { part1: "ห", part2: "วก", ans: "ม", choices: ["ม", "น", "ง", "ว"], hint: "คำใบ้: สิ่งของสวมศีรษะกันแดด 🧢" },
+    { part1: "ค", part2: "าย", ans: "ว", choices: ["ว", "ร", "ล", "ง"], hint: "คำใบ้: สัตว์ช่วยชาวนาไถนา 🐃" },
+    { part1: "ห", part2: "ังสือ", ans: "น", choices: ["น", "ม", "ง", "ล"], hint: "คำใบ้: ใช้สำหรับอ่านหาความรู้ 📚" },
+    { part1: "ก", part2: "้วย", ans: "ล", choices: ["ล", "ร", "ว", "ม"], hint: "คำใบ้: ผลไม้สีเหลือง ลิงชอบกิน 🍌" }
   ],
-  3: [ // ขั้น 3: ตัวสะกดไม่ตรงมาตรา
-    { part1: "เม", part2: "", ans: "ฆ", choices: ["ฆ", "ค", "ก", "ข"], hint: "คำใบ้: ก้อนสีขาวลอยอยู่บนท้องฟ้า" },
-    { part1: "กระดา", part2: "", ans: "ษ", choices: ["ษ", "ส", "ศ", "ช"], hint: "คำใบ้: แผ่นบางๆ ใช้เขียนหรือวาดรูป" },
-    { part1: "ความสุ", part2: "", ans: "ข", choices: ["ข", "ก", "ค", "ฆ"], hint: "คำใบ้: ความรู้สึกสบายใจ ยินดี" },
-    { part1: "ตำรว", part2: "", ans: "จ", choices: ["จ", "ด", "ต", "ช"], hint: "คำใบ้: ผู้พิทักษ์สันติราษฎร์ จับผู้ร้าย" },
-    { part1: "อาหา", part2: "", ans: "ร", choices: ["ร", "น", "ล", "ณ"], hint: "คำใบ้: สิ่งที่เรารับประทานทุกวัน" },
-    { part1: "ประเท", part2: "", ans: "ศ", choices: ["ศ", "ส", "ษ", "ช"], hint: "คำใบ้: ดินแดนหรือชาติ เช่น ประเทศไทย" }
+  3: [
+    { part1: "เม", part2: "", ans: "ฆ", choices: ["ฆ", "ค", "ก", "ข"], hint: "คำใบ้: ก้อนสีขาวลอยอยู่บนท้องฟ้า ☁️" },
+    { part1: "กระดา", part2: "", ans: "ษ", choices: ["ษ", "ส", "ศ", "ช"], hint: "คำใบ้: แผ่นบางๆ ใช้เขียนหรือวาดรูป 📄" },
+    { part1: "ความสุ", part2: "", ans: "ข", choices: ["ข", "ก", "ค", "ฆ"], hint: "คำใบ้: ความรู้สึกสบายใจ ยินดี 😊" },
+    { part1: "ตำรว", part2: "", ans: "จ", choices: ["จ", "ด", "ต", "ช"], hint: "คำใบ้: ผู้พิทักษ์สันติราษฎร์ จับผู้ร้าย 👮" },
+    { part1: "อาหา", part2: "", ans: "ร", choices: ["ร", "น", "ล", "ณ"], hint: "คำใบ้: สิ่งที่เรารับประทานทุกวัน 🍛" },
+    { part1: "ประเท", part2: "", ans: "ศ", choices: ["ศ", "ส", "ษ", "ช"], hint: "คำใบ้: ดินแดนหรือชาติ เช่น ประเทศไทย 🇹🇭" }
   ],
-  4: [ // ขั้น 4: คำที่มีตัวการันต์ และ คำยาก
-    { part1: "ดวงจันท", part2: "", ans: "ร์", choices: ["ร์", "น์", "ต์", "ย์"], hint: "คำใบ้: ส่องแสงสว่างบนฟ้าเวลากลางคืน" },
-    { part1: "รถยน", part2: "", ans: "ต์", choices: ["ต์", "ท์", "ร์", "น์"], hint: "คำใบ้: ยานพาหนะ 4 ล้อ ขับบนถนน" },
-    { part1: "วันอาทิต", part2: "", ans: "ย์", choices: ["ย์", "ร์", "ต์", "น์"], hint: "คำใบ้: วันหยุดสุดสัปดาห์ สีแดง" },
-    { part1: "สมบูร", part2: "", ans: "ณ์", choices: ["ณ์", "น์", "ร์", "ต์"], hint: "คำใบ้: ครบถ้วน ไม่มีสิ่งใดขาดตก" },
-    { part1: "ประโยช", part2: "", ans: "น์", choices: ["น์", "ณ์", "ต์", "ย์"], hint: "คำใบ้: สิ่งที่ดีและมีคุณค่า" },
-    { part1: "สัปดา", part2: "", ans: "ห์", choices: ["ห์", "ต์", "ร์", "ย์"], hint: "คำใบ้: ช่วงเวลา 7 วัน" }
+  4: [
+    { part1: "ดวงจันท", part2: "", ans: "ร์", choices: ["ร์", "น์", "ต์", "ย์"], hint: "คำใบ้: ส่องแสงสว่างบนฟ้าเวลากลางคืน 🌙" },
+    { part1: "รถยน", part2: "", ans: "ต์", choices: ["ต์", "ท์", "ร์", "น์"], hint: "คำใบ้: ยานพาหนะ 4 ล้อ ขับบนถนน 🚗" },
+    { part1: "วันอาทิต", part2: "", ans: "ย์", choices: ["ย์", "ร์", "ต์", "น์"], hint: "คำใบ้: วันหยุดสุดสัปดาห์ สีแดง 📅" },
+    { part1: "สมบูร", part2: "", ans: "ณ์", choices: ["ณ์", "น์", "ร์", "ต์"], hint: "คำใบ้: ครบถ้วน ไม่มีสิ่งใดขาดตก ✨" },
+    { part1: "ประโยช", part2: "", ans: "น์", choices: ["น์", "ณ์", "ต์", "ย์"], hint: "คำใบ้: สิ่งที่ดีและมีคุณค่า 💡" },
+    { part1: "สัปดา", part2: "", ans: "ห์", choices: ["ห์", "ต์", "ร์", "ย์"], hint: "คำใบ้: ช่วงเวลา 7 วัน 🗓️" }
+  ]
+};
+
+// คลังคำศัพท์ภาษาอังกฤษ 4 ขั้น
+const englishQuestions = {
+  1: [ // ขั้น 1: คำพื้นฐาน 3-4 ตัวอักษร
+    { part1: "C", part2: "T", ans: "A", choices: ["A", "E", "O", "U"], hint: "แปลว่า: แมว 🐱" },
+    { part1: "DO", part2: "", ans: "G", choices: ["G", "K", "T", "B"], hint: "แปลว่า: สุนัข 🐶" },
+    { part1: "S", part2: "N", ans: "U", choices: ["U", "A", "I", "O"], hint: "แปลว่า: พระอาทิตย์ ☀️" },
+    { part1: "FI", part2: "H", ans: "S", choices: ["S", "C", "T", "P"], hint: "แปลว่า: ปลา 🐟" },
+    { part1: "B", part2: "RD", ans: "I", choices: ["I", "E", "A", "O"], hint: "แปลว่า: นก 🐦" },
+    { part1: "ST", part2: "R", ans: "A", choices: ["A", "E", "O", "U"], hint: "แปลว่า: ดวงดาว ⭐" },
+    { part1: "BO", part2: "K", ans: "O", choices: ["O", "A", "E", "U"], hint: "แปลว่า: หนังสือ 📖" },
+    { part1: "C", part2: "R", ans: "A", choices: ["A", "O", "E", "I"], hint: "แปลว่า: รถยนต์ 🚗" }
+  ],
+  2: [ // ขั้น 2: ผลไม้และสัตว์ (5-6 ตัวอักษร)
+    { part1: "APP", part2: "E", ans: "L", choices: ["L", "R", "T", "N"], hint: "แปลว่า: แอปเปิล 🍎" },
+    { part1: "TI", part2: "ER", ans: "G", choices: ["G", "J", "K", "C"], hint: "แปลว่า: เสือ 🐯" },
+    { part1: "MON", part2: "EY", ans: "K", choices: ["K", "C", "G", "T"], hint: "แปลว่า: ลิง 🐒" },
+    { part1: "BANA", part2: "A", ans: "N", choices: ["N", "M", "L", "R"], hint: "แปลว่า: กล้วย 🍌" },
+    { part1: "RAB", part2: "IT", ans: "B", choices: ["B", "P", "D", "T"], hint: "แปลว่า: กระต่าย 🐰" },
+    { part1: "ORAN", part2: "E", ans: "G", choices: ["G", "J", "C", "K"], hint: "แปลว่า: ส้ม 🍊" }
+  ],
+  3: [ // ขั้น 3: คำศัพท์ในชีวิตประจำวัน
+    { part1: "SCH", part2: "OL", ans: "O", choices: ["O", "U", "A", "E"], hint: "แปลว่า: โรงเรียน 🏫" },
+    { part1: "WAT", part2: "R", ans: "E", choices: ["E", "A", "I", "O"], hint: "แปลว่า: น้ำดื่ม 💧" },
+    { part1: "PEN", part2: "IL", ans: "C", choices: ["C", "S", "K", "T"], hint: "แปลว่า: ดินสอ ✏️" },
+    { part1: "TEA", part2: "HER", ans: "C", choices: ["C", "S", "T", "K"], hint: "แปลว่า: คุณครู 👩‍🏫" },
+    { part1: "FLO", part2: "ER", ans: "W", choices: ["W", "V", "U", "M"], hint: "แปลว่า: ดอกไม้ 🌸" },
+    { part1: "FAM", part2: "LY", ans: "I", choices: ["I", "E", "Y", "A"], hint: "แปลว่า: ครอบครัว 👨‍👩‍👧‍👦" }
+  ],
+  4: [ // ขั้น 4: คำศัพท์ขั้นสูง (8+ ตัวอักษร)
+    { part1: "ELEP", part2: "ANT", ans: "H", choices: ["H", "K", "T", "F"], hint: "แปลว่า: ช้าง 🐘" },
+    { part1: "COMP", part2: "TER", ans: "U", choices: ["U", "O", "A", "E"], hint: "แปลว่า: คอมพิวเตอร์ 💻" },
+    { part1: "DINO", part2: "AUR", ans: "S", choices: ["S", "C", "Z", "T"], hint: "แปลว่า: ไดโนเสาร์ 🦖" },
+    { part1: "BUTTER", part2: "LY", ans: "F", choices: ["F", "P", "V", "B"], hint: "แปลว่า: ผีเสื้อ 🦋" },
+    { part1: "ASTRON", part2: "UT", ans: "A", choices: ["A", "O", "E", "U"], hint: "แปลว่า: นักบินอวกาศ 👨‍🚀" },
+    { part1: "CHOCO", part2: "ATE", ans: "L", choices: ["L", "R", "N", "T"], hint: "แปลว่า: ช็อกโกแลต 🍫" }
   ]
 };
 
@@ -621,6 +671,12 @@ const levelLabels = {
     2: "ขั้น 2: ควบกล้ำ/อักษรนำ",
     3: "ขั้น 3: สะกดไม่ตรงมาตรา",
     4: "ขั้น 4: ตัวการันต์/คำยาก"
+  },
+  english: {
+    1: "ขั้น 1: คำศัพท์ 3-4 ตัว",
+    2: "ขั้น 2: ผลไม้และสัตว์",
+    3: "ขั้น 3: ชีวิตประจำวัน",
+    4: "ขั้น 4: คำศัพท์ขั้นสูง"
   }
 };
 
@@ -695,7 +751,7 @@ const HAND_CONNECTIONS = [
 ];
 
 function getActiveAnswerBox() {
-  return currentSubject === "math" ? mathAnswerBox : thaiAnswerBox;
+  return currentSubject === "math" ? mathAnswerBox : wordAnswerBox;
 }
 
 function generateMathQuestion() {
@@ -762,7 +818,7 @@ function loadQuestion() {
 
   if (currentSubject === "math") {
     equationRow.style.display = "flex";
-    thaiWordRow.style.display = "none";
+    wordRow.style.display = "none";
     hintBox.style.display = "none";
 
     const q = generateMathQuestion();
@@ -777,25 +833,26 @@ function loadQuestion() {
     choicesList = q.choices;
   } else {
     equationRow.style.display = "none";
-    thaiWordRow.style.display = "flex";
+    wordRow.style.display = "flex";
     hintBox.style.display = "inline-block";
 
-    const pool = thaiQuestions[currentLevel];
+    const questionBank = currentSubject === "thai" ? thaiQuestions : englishQuestions;
+    const pool = questionBank[currentLevel];
     const q = pool[Math.floor(Math.random() * pool.length)];
     correctAnswer = q.ans;
 
-    const p1 = document.getElementById("thaiPart1");
-    const p2 = document.getElementById("thaiPart2");
+    wordPart1.classList.toggle("english-mode", currentSubject === "english");
+    wordPart2.classList.toggle("english-mode", currentSubject === "english");
 
-    p1.textContent = q.part1;
-    p1.style.display = q.part1 ? "flex" : "none";
+    wordPart1.textContent = q.part1;
+    wordPart1.style.display = q.part1 ? "flex" : "none";
 
-    p2.textContent = q.part2;
-    p2.style.display = q.part2 ? "flex" : "none";
+    wordPart2.textContent = q.part2;
+    wordPart2.style.display = q.part2 ? "flex" : "none";
 
     hintBox.textContent = q.hint;
-    thaiAnswerBox.textContent = "?";
-    thaiAnswerBox.classList.remove("correct", "hover");
+    wordAnswerBox.textContent = "?";
+    wordAnswerBox.classList.remove("correct", "hover");
     choicesList = [...q.choices].sort(() => Math.random() - 0.5);
   }
 
@@ -1074,14 +1131,13 @@ function enableTouchFallback() {
   });
 }
 
-// สลับวิชา (คณิตศาสตร์ / ภาษาไทย)
+// สลับ 3 วิชา (คณิตศาสตร์ / ภาษาไทย / ภาษาอังกฤษ)
 subjBtns.forEach(btn => {
   btn.addEventListener("click", () => {
     subjBtns.forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     currentSubject = btn.dataset.subject;
 
-    // อัปเดตชื่อปุ่มระดับความยากตามวิชาที่เลือก
     levelBtns.forEach(lvlBtn => {
       const lvl = lvlBtn.dataset.level;
       lvlBtn.textContent = levelLabels[currentSubject][lvl];
@@ -1092,7 +1148,6 @@ subjBtns.forEach(btn => {
   });
 });
 
-// เปลี่ยนระดับความยาก
 levelBtns.forEach(btn => {
   btn.addEventListener("click", () => {
     levelBtns.forEach(b => b.classList.remove("active"));
