@@ -753,9 +753,12 @@ let animationId = null;
 let selectedTile = null;
 let correctAnswer = "2";
 let isGrabbingState = false;
+let grabHoldFrames = 0;      // นับจำนวนเฟรมที่จีบนิ้วต่อเนื่อง (กันลั่นเองระยะไกล)
+let releaseHoldFrames = 0;   // นับจำนวนเฟรมที่แบนิ้วต่อเนื่อง (กันปล่อยเองระยะไกล)
 let smoothScreenX = null;
 let smoothScreenY = null;
 let lastVideoTime = -1;
+let lostHandFrames = 0;
 
 let currentSubject = "math";
 let currentLevel = 1;
@@ -765,17 +768,17 @@ let autoNextTimer = null;
 let isAnswered = false;
 
 // ==========================================
-// ตัวแปรระบบหมากรุกสากล (Chess Engine ที่เสถียรและถูกกติกา 100%)
+// ตัวแปรระบบหมากรุกสากล (Chess Engine)
 // ==========================================
 let chessBoard = [];
-let chessTurn = "w"; // "w" | "b"
-let selectedSq = null; // { r, c }
-let validMoves = []; // [{ r, c, castle?: 'K'|'Q' }]
+let chessTurn = "w";
+let selectedSq = null;
+let validMoves = [];
 let lastMove = null;
 let chessGameOver = false;
 let capturedValue = 0;
 let aiThinkTimer = null;
-let chessSessionId = 0; // ป้องกันคิว AI ค้างข้ามกระดาน
+let chessSessionId = 0;
 let castlingRights = { wK: true, wQ: true, bK: true, bQ: true };
 
 const PIECE_UNICODE = {
@@ -785,7 +788,6 @@ const PIECE_UNICODE = {
 
 const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
 
-// ตารางคะแนนตำแหน่งบนกระดาน (ช่วยให้ AI เดินคุมกลางกระดานได้ดีขึ้น)
 const CENTER_BONUS = [
   [0,  0,  0,  0,  0,  0,  0, 0],
   [0,  5,  5,  5,  5,  5,  5, 0],
@@ -1067,7 +1069,7 @@ function generateMathQuestion() {
 }
 
 // ==========================================
-// ตรรกะเกมหมากรุกสากล (Legal Moves + Check/Checkmate + Alpha-Beta AI)
+// ตรรกะเกมหมากรุกสากล
 // ==========================================
 function initChessGame() {
   if (aiThinkTimer) {
@@ -1112,19 +1114,16 @@ function findKing(board, color) {
 }
 
 function isSquareAttacked(board, targetR, targetC, byColor) {
-  // 1. ตรวจจับการโจมตีจากเบี้ย
   const pawnDir = byColor === "w" ? 1 : -1;
   for (const dc of [-1, 1]) {
     const pr = targetR + pawnDir, pc = targetC + dc;
     if (inBounds(pr, pc) && board[pr][pc] === byColor + "P") return true;
   }
-  // 2. ตรวจจับม้า
   const knightJumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
   for (const [dr, dc] of knightJumps) {
     const nr = targetR + dr, nc = targetC + dc;
     if (inBounds(nr, nc) && board[nr][nc] === byColor + "N") return true;
   }
-  // 3. ตรวจจับคิง
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -1; dc <= 1; dc++) {
       if (dr === 0 && dc === 0) continue;
@@ -1132,7 +1131,6 @@ function isSquareAttacked(board, targetR, targetC, byColor) {
       if (inBounds(nr, nc) && board[nr][nc] === byColor + "K") return true;
     }
   }
-  // 4. ตรวจจับแนวตรง (เรือ / ควีน)
   for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
     let nr = targetR + dr, nc = targetC + dc;
     while (inBounds(nr, nc)) {
@@ -1145,7 +1143,6 @@ function isSquareAttacked(board, targetR, targetC, byColor) {
       nc += dc;
     }
   }
-  // 5. ตรวจจับแนวทแยง (บิชอป / ควีน)
   for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
     let nr = targetR + dr, nc = targetC + dc;
     while (inBounds(nr, nc)) {
@@ -1211,16 +1208,13 @@ function getPseudoMoves(board, r, c, rights = castlingRights) {
         }
       }
     }
-    // เข้าป้อม (Castling)
     const homeRow = color === "w" ? 7 : 0;
     if (r === homeRow && c === 4 && !isSquareAttacked(board, homeRow, 4, enemy)) {
-      // เข้าป้อมฝั่งคิง (สั้น)
       if (rights[color + "K"] && !board[homeRow][5] && !board[homeRow][6] && board[homeRow][7] === color + "R") {
         if (!isSquareAttacked(board, homeRow, 5, enemy) && !isSquareAttacked(board, homeRow, 6, enemy)) {
           moves.push({ r: homeRow, c: 6, castle: "K" });
         }
       }
-      // เข้าป้อมฝั่งควีน (ยาว)
       if (rights[color + "Q"] && !board[homeRow][3] && !board[homeRow][2] && !board[homeRow][1] && board[homeRow][0] === color + "R") {
         if (!isSquareAttacked(board, homeRow, 3, enemy) && !isSquareAttacked(board, homeRow, 2, enemy)) {
           moves.push({ r: homeRow, c: 2, castle: "Q" });
@@ -1259,7 +1253,6 @@ function simulateMove(board, fromR, fromC, toR, toC, castleType = null) {
   newBoard[toR][toC] = moving;
   newBoard[fromR][fromC] = null;
 
-  // ย้ายเรือตามเมื่อเข้าป้อม
   if (castleType === "K") {
     newBoard[fromR][5] = newBoard[fromR][7];
     newBoard[fromR][7] = null;
@@ -1268,14 +1261,12 @@ function simulateMove(board, fromR, fromC, toR, toC, castleType = null) {
     newBoard[fromR][0] = null;
   }
 
-  // โปรโมตเบี้ยเป็นควีน
   if (moving === "wP" && toR === 0) newBoard[toR][toC] = "wQ";
   if (moving === "bP" && toR === 7) newBoard[toR][toC] = "bQ";
 
   return { newBoard, captured };
 }
 
-// คัดกรองเฉพาะตาเดินที่ถูกกติกา (ห้ามเดินแล้วคิงตัวเองโดนรุก)
 function getLegalMoves(board, r, c, rights = castlingRights) {
   const piece = board[r][c];
   if (!piece) return [];
@@ -1317,7 +1308,6 @@ function handleChessSquareSelect(r, c) {
   const clickedPiece = chessBoard[r][c];
   const targetMove = validMoves.find(m => m.r === r && m.c === c);
 
-  // 1. เดินหมากขาวไปยังช่องเป้าหมายที่ถูกต้อง
   if (selectedSq && targetMove) {
     const movingPiece = chessBoard[selectedSq.r][selectedSq.c];
     const { newBoard, captured } = simulateMove(chessBoard, selectedSq.r, selectedSq.c, r, c, targetMove.castle);
@@ -1338,7 +1328,6 @@ function handleChessSquareSelect(r, c) {
       playSound("move");
     }
 
-    // ตรวจสอบสถานะฝั่งสีดำหลังผู้เล่นเดินจบ
     const blackMoves = getAllLegalMovesForColor(chessBoard, "b", castlingRights);
     const blackInCheck = isKingInCheck(chessBoard, "b");
 
@@ -1377,7 +1366,6 @@ function handleChessSquareSelect(r, c) {
     return;
   }
 
-  // 2. เลือกหมากขาวของตัวเอง
   if (clickedPiece && clickedPiece[0] === "w") {
     selectedSq = { r, c };
     validMoves = getLegalMoves(chessBoard, r, c, castlingRights);
@@ -1386,7 +1374,6 @@ function handleChessSquareSelect(r, c) {
     return;
   }
 
-  // 3. คลิกช่องว่าง -> ยกเลิกการเลือก
   selectedSq = null;
   validMoves = [];
   renderChessBoard();
@@ -1406,7 +1393,6 @@ function evaluateBoard(board) {
   return total;
 }
 
-// Minimax พร้อม Alpha-Beta Pruning (คำนวณไว เสถียร ไม่ค้าง)
 function minimax(board, depth, alpha, beta, isMaximizing, rights) {
   if (depth === 0) return evaluateBoard(board);
 
@@ -1417,10 +1403,9 @@ function minimax(board, depth, alpha, beta, isMaximizing, rights) {
     if (isKingInCheck(board, color)) {
       return isMaximizing ? (-100000 - depth) : (100000 + depth);
     }
-    return 0; // เสมอ
+    return 0;
   }
 
-  // เรียงตาเดินที่กินหมากขึ้นก่อนเพื่อให้ Alpha-Beta ตัดกิ่งได้เร็วที่สุด
   moves.sort((a, b) => (board[b.toR][b.toC] ? 1 : 0) - (board[a.toR][a.toC] ? 1 : 0));
 
   if (isMaximizing) {
@@ -1494,7 +1479,6 @@ function makeAIMove() {
     playSound("move");
   }
 
-  // ตรวจสอบสถานะฝั่งผู้เล่น (สีขาว) หลัง AI เดินจบ
   const whiteMoves = getAllLegalMovesForColor(chessBoard, "w", castlingRights);
   const whiteInCheck = isKingInCheck(chessBoard, "w");
 
@@ -1670,11 +1654,30 @@ function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+// คำนวณอัตราส่วนการจีบนิ้วเทียบกับขนาดฝ่ามือ (แม่นยำทั้งระยะใกล้และระยะไกล)
+function getNormalizedPinchRatio(hand) {
+  const wrist = hand[0];
+  const indexMcp = hand[5];
+  const middleMcp = hand[9];
+  const pinkyMcp = hand[17];
+
+  // วัดขนาดฝ่ามือจากทั้งความยาวและหน้ากว้างฝ่ามือ ป้องกันค่าเพี้ยนเวลามือเอียง
+  const palmLength = distance(wrist, middleMcp);
+  const palmWidth = distance(indexMcp, pinkyMcp);
+  const palmScale = Math.max(0.035, (palmLength + palmWidth) / 2);
+
+  const thumbTip = hand[4];
+  const indexTip = hand[8];
+  const tipDist = distance(thumbTip, indexTip);
+
+  return tipDist / palmScale;
+}
+
 function findTileAt(x, y) {
   const tiles = document.querySelectorAll(".tile");
   for (const tile of tiles) {
     const r = tile.getBoundingClientRect();
-    if (x >= r.left - 15 && x <= r.right + 15 && y >= r.top - 15 && y <= r.bottom + 15) {
+    if (x >= r.left - 18 && x <= r.right + 18 && y >= r.top - 18 && y <= r.bottom + 18) {
       return tile;
     }
   }
@@ -1695,12 +1698,12 @@ function findChessSquareAt(x, y) {
 function isInsideAnswer(x, y) {
   const box = getActiveAnswerBox();
   const r = box.getBoundingClientRect();
-  return x >= r.left - 25 && x <= r.right + 25 && y >= r.top - 25 && y <= r.bottom + 25;
+  return x >= r.left - 28 && x <= r.right + 28 && y >= r.top - 28 && y <= r.bottom + 28;
 }
 
 function isOverElement(el, x, y) {
   const r = el.getBoundingClientRect();
-  return x >= r.left - 10 && x <= r.right + 10 && y >= r.top - 10 && y <= r.bottom + 10;
+  return x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12;
 }
 
 function checkAnswer(tile) {
@@ -1749,12 +1752,19 @@ async function startCamera() {
         delegate: "GPU"
       },
       runningMode: "VIDEO",
-      numHands: 1
+      numHands: 1,
+      minHandDetectionConfidence: 0.7,
+      minHandPresenceConfidence: 0.7,
+      minTrackingConfidence: 0.7
     });
 
-    statusText.textContent = "กำลังเปิดกล้อง...";
+    statusText.textContent = "กำลังเปิดกล้องความละเอียดสูง...";
     cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+      video: {
+        facingMode: "user",
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      },
       audio: false
     });
 
@@ -1774,8 +1784,11 @@ async function startCamera() {
     smoothScreenX = null;
     smoothScreenY = null;
     isGrabbingState = false;
+    grabHoldFrames = 0;
+    releaseHoldFrames = 0;
+    lostHandFrames = 0;
     stopBtn.disabled = false;
-    statusText.textContent = "AI พร้อมแล้ว! จีบนิ้วโป้ง+นิ้วชี้เพื่อหยิบคำตอบหรือเดินหมากรุก";
+    statusText.textContent = "AI พร้อมแล้ว! จีบนิ้วโป้ง+นิ้วชี้ให้ชิดกันเพื่อหยิบ (ใช้ได้ทั้งใกล้และไกล)";
     detectLoop();
 
   } catch (error) {
@@ -1788,13 +1801,13 @@ async function startCamera() {
 function detectLoop() {
   if (!running) return;
 
-  // ประมวลผลเฉพาะเมื่อมีเฟรมวิดีโอใหม่ (ลดอาการกระตุกและกินทรัพยากรซ้ำ)
   if (video.readyState >= 2 && handLandmarker && video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
     const result = handLandmarker.detectForVideo(video, performance.now());
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     if (result.landmarks && result.landmarks.length > 0) {
+      lostHandFrames = 0;
       const hand = result.landmarks[0];
 
       ctx.strokeStyle = "#00e5ff";
@@ -1815,21 +1828,25 @@ function detectLoop() {
         ctx.fill();
       }
 
+      // ใช้โคนนิ้วชี้ (Landmark 5) ผสมกับปลายนิ้ว เพื่อลดการกระชากเวลาจีบนิ้ว
+      const anchor = hand[5];
       const thumb = hand[4];
       const index = hand[8];
-      const pinchX = (thumb.x + index.x) / 2;
-      const pinchY = (thumb.y + index.y) / 2;
+      const pointerX = anchor.x * 0.45 + ((thumb.x + index.x) / 2) * 0.55;
+      const pointerY = anchor.y * 0.45 + ((thumb.y + index.y) / 2) * 0.55;
 
-      const rawX = (1 - pinchX) * window.innerWidth;
-      const rawY = pinchY * window.innerHeight;
+      const rawX = (1 - pointerX) * window.innerWidth;
+      const rawY = pointerY * window.innerHeight;
 
-      // กรองความสั่นของเคอร์เซอร์มือ (EMA Smoothing) ให้เล็งช่องหมากรุกได้นิ่งและแม่นยำ
+      // กรองความสั่นแบบปรับตามความเร็ว (เคลื่อนช้า=นิ่งมาก / เคลื่อนเร็ว=ตามทันไว)
       if (smoothScreenX === null) {
         smoothScreenX = rawX;
         smoothScreenY = rawY;
       } else {
-        smoothScreenX += (rawX - smoothScreenX) * 0.42;
-        smoothScreenY += (rawY - smoothScreenY) * 0.42;
+        const moveDist = Math.hypot(rawX - smoothScreenX, rawY - smoothScreenY);
+        const alpha = moveDist < 12 ? 0.22 : (moveDist < 45 ? 0.42 : 0.68);
+        smoothScreenX += (rawX - smoothScreenX) * alpha;
+        smoothScreenY += (rawY - smoothScreenY) * alpha;
       }
 
       const screenX = smoothScreenX;
@@ -1839,13 +1856,31 @@ function detectLoop() {
       handCursor.style.left = screenX + "px";
       handCursor.style.top = screenY + "px";
 
-      // ใช้ Hysteresis กันอาการจีบนิ้วกระพริบ (เริ่มจีบที่ < 0.068 และปล่อยเมื่อ > 0.088)
-      const pinchDist = distance(thumb, index);
+      // คำนวณอัตราส่วนจีบนิ้วเทียบขนาดฝ่ามือ (ไม่เพี้ยนเมื่ออยู่ไกลกล้อง)
+      const pinchRatio = getNormalizedPinchRatio(hand);
       const prevGrab = isGrabbingState;
-      if (!isGrabbingState && pinchDist < 0.068) {
-        isGrabbingState = true;
-      } else if (isGrabbingState && pinchDist > 0.088) {
-        isGrabbingState = false;
+
+      // ต้องจีบนิ้วจริง (ratio < 0.34) ต่อเนื่อง 3 เฟรมถึงจะหยิบ และแบนิ้ว (ratio > 0.52) ต่อเนื่อง 3 เฟรมถึงจะปล่อย
+      if (!isGrabbingState) {
+        if (pinchRatio < 0.34) {
+          grabHoldFrames++;
+          if (grabHoldFrames >= 3) {
+            isGrabbingState = true;
+            grabHoldFrames = 0;
+          }
+        } else {
+          grabHoldFrames = 0;
+        }
+      } else {
+        if (pinchRatio > 0.52) {
+          releaseHoldFrames++;
+          if (releaseHoldFrames >= 3) {
+            isGrabbingState = false;
+            releaseHoldFrames = 0;
+          }
+        } else {
+          releaseHoldFrames = 0;
+        }
       }
 
       handCursor.classList.toggle("grabbing", isGrabbingState);
@@ -1859,14 +1894,13 @@ function detectLoop() {
         }
       });
 
-      // ไฮไลต์ช่องหมากรุกที่มือชี้อยู่
       if (currentSubject === "chess") {
         document.querySelectorAll(".chess-sq.hand-hover").forEach(el => el.classList.remove("hand-hover"));
         const hoveredSq = findChessSquareAt(screenX, screenY);
         if (hoveredSq) hoveredSq.classList.add("hand-hover");
       }
 
-      // จังหวะเริ่มจีบนิ้ว
+      // จังหวะยืนยันการจีบนิ้ว
       if (isGrabbingState && !prevGrab) {
         let clickedButton = false;
         for (const btn of interactiveBtns) {
@@ -1923,10 +1957,24 @@ function detectLoop() {
         }
       }
     } else {
-      handCursor.style.display = "none";
-      smoothScreenX = null;
-      smoothScreenY = null;
-      isGrabbingState = false;
+      // หน่วง 8 เฟรมก่อนรีเซ็ตสถานะมือ ป้องกันการ์ดหล่นกลางทางถ้ากล้องหลุดโฟกัสเสี้ยววินาที
+      lostHandFrames++;
+      if (lostHandFrames > 8) {
+        handCursor.style.display = "none";
+        smoothScreenX = null;
+        smoothScreenY = null;
+        grabHoldFrames = 0;
+        releaseHoldFrames = 0;
+        if (selectedTile) {
+          selectedTile.style.position = "";
+          selectedTile.style.left = "";
+          selectedTile.style.top = "";
+          selectedTile.style.pointerEvents = "";
+          selectedTile.classList.remove("selected");
+          selectedTile = null;
+        }
+        isGrabbingState = false;
+      }
     }
   }
 
@@ -1946,6 +1994,8 @@ function stopCamera() {
   smoothScreenX = null;
   smoothScreenY = null;
   isGrabbingState = false;
+  grabHoldFrames = 0;
+  releaseHoldFrames = 0;
   startBtn.disabled = false;
   stopBtn.disabled = true;
   statusText.textContent = "ปิดกล้องแล้ว";
@@ -1991,7 +2041,6 @@ function enableTouchFallback() {
   });
 }
 
-// สลับโหมด 4 วิชา + หมากรุก
 subjBtns.forEach(btn => {
   btn.addEventListener("click", () => {
     subjBtns.forEach(b => b.classList.remove("active"));
