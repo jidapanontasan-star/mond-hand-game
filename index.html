@@ -207,4 +207,950 @@ body {
   display: none;
   justify-content: center;
   align-items: center;
-  gap: clamp(10px, 1.8vw, 18
+  gap: clamp(10px, 1.8vw, 18px);
+  margin: 8px 0 22px;
+}
+
+.eq-card {
+  width: clamp(72px, 10vw, 125px);
+  height: clamp(82px, 11vw, 138px);
+  background: linear-gradient(180deg, #ffffff 65%, #d9f2ff 100%);
+  border: 4px solid #4fa3d1;
+  border-radius: 20px;
+  box-shadow: 0 8px 0 #357ca5, 0 12px 20px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fredoka', 'Kanit', sans-serif;
+  font-size: clamp(40px, 5.5vw, 72px);
+  font-weight: 700;
+  position: relative;
+}
+
+.thai-card {
+  min-width: clamp(110px, 15vw, 190px);
+  padding: 0 18px;
+  height: clamp(88px, 11.5vw, 140px);
+  background: linear-gradient(180deg, #ffffff 65%, #fff8e1 100%);
+  border: 4px solid #ffb300;
+  border-radius: 22px;
+  box-shadow: 0 8px 0 #ff8f00, 0 12px 20px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Kanit', sans-serif;
+  font-size: clamp(38px, 5vw, 66px);
+  font-weight: 700;
+  color: #4e342e;
+}
+
+#num1Box { color: #ff7043; }
+#opBox   { color: #1e88e5; }
+#num2Box { color: #8e24aa; }
+#eqSign  { color: #29b6f6; }
+
+/* ช่องคำตอบ (?) ใช้ร่วมกันทั้งคณิตและไทย */
+.answer-dropzone {
+  color: #e53935 !important;
+  border: 4px dashed #0288d1 !important;
+  transition: all 0.2s;
+}
+
+.answer-dropzone.hover {
+  border: 4px solid #00e676 !important;
+  background: #e8f5e9 !important;
+  transform: scale(1.08);
+  box-shadow: 0 0 25px #00e676 !important;
+}
+
+.answer-dropzone.correct {
+  border: 4px solid #00c853 !important;
+  background: #e8f5e9 !important;
+  color: #2e7d32 !important;
+}
+
+/* แถวป้ายตัวเลือกด้านล่าง 4 ใบ */
+#tiles {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(12px, 2vw, 22px);
+  margin: 8px 0 18px;
+  min-height: 115px;
+}
+
+.tile {
+  min-width: clamp(82px, 10.5vw, 125px);
+  padding: 0 12px;
+  height: clamp(85px, 10.5vw, 128px);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffffff 60%, #e0f7fa 100%);
+  border: 4px solid #80deea;
+  box-shadow: 0 8px 0 #4dd0e1, 0 12px 20px rgba(0,0,0,0.2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: 'Fredoka', 'Kanit', sans-serif;
+  font-size: clamp(38px, 5vw, 66px);
+  font-weight: 700;
+  touch-action: none;
+  cursor: grab;
+  transition: transform 0.1s;
+}
+
+.tile:nth-child(1) { color: #9c27b0; }
+.tile:nth-child(2) { color: #1976d2; }
+.tile:nth-child(3) { color: #e91e63; }
+.tile:nth-child(4) { color: #7cb342; }
+
+.tile.selected {
+  transform: scale(1.18) rotate(-3deg);
+  border-color: #ff9800;
+  box-shadow: 0 12px 25px rgba(255, 152, 0, 0.6);
+  z-index: 999;
+}
+
+#feedback {
+  font-family: 'Kanit', sans-serif;
+  font-size: clamp(22px, 2.8vw, 32px);
+  font-weight: 700;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-shadow: 0 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff;
+}
+
+.checkmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  background-color: #00e676;
+  color: #ffffff;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  font-size: 28px;
+  box-shadow: 0 4px 12px rgba(0, 200, 83, 0.6);
+  animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes popIn {
+  0% { transform: scale(0); }
+  100% { transform: scale(1); }
+}
+
+#cameraSection {
+  flex: 1 1 380px;
+  max-width: 480px;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 14px;
+  border-radius: 26px;
+  border: 4px solid #ffffff;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+}
+
+#cameraArea {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #1a2a3a;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid #4fc3f7;
+}
+
+video, canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.controls {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action-btn {
+  background: linear-gradient(180deg, #29b6f6, #0288d1);
+  color: white;
+  border: 3px solid #ffffff;
+  padding: 10px 20px;
+  border-radius: 16px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #01579b;
+  transition: 0.15s;
+}
+
+.action-btn:hover:not(:disabled),
+.action-btn.hand-hover:not(:disabled) {
+  transform: scale(1.06);
+  filter: brightness(1.1);
+}
+
+.action-btn:disabled {
+  background: #b0bec5;
+  box-shadow: 0 4px 0 #78909c;
+  cursor: not-allowed;
+}
+
+.action-btn.stop {
+  background: linear-gradient(180deg, #ef5350, #c62828);
+  box-shadow: 0 4px 0 #8e0000;
+}
+
+.action-btn.next {
+  background: linear-gradient(180deg, #66bb6a, #2e7d32);
+  box-shadow: 0 4px 0 #1b5e20;
+  margin-top: 6px;
+}
+
+#handCursor {
+  position: fixed;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  background: rgba(255, 193, 7, 0.75);
+  box-shadow: 0 0 15px rgba(0,0,0,0.4);
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  display: none;
+  transition: width 0.1s, height 0.1s, background 0.1s;
+}
+
+#handCursor.grabbing {
+  width: 26px;
+  height: 26px;
+  background: #ff5722;
+  border-color: #ffeb3b;
+}
+
+.confetti {
+  position: fixed;
+  width: 12px;
+  height: 12px;
+  top: -20px;
+  z-index: 9998;
+  pointer-events: none;
+  animation: fall linear forwards;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(105vh) rotate(720deg);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="topBar">
+  <button id="resetBtn" class="icon-btn" title="เริ่มคะแนนใหม่">✖</button>
+  <div id="scoreDisplay" class="hud-text">SCORE 0</div>
+  <div id="levelTitle" class="hud-text">LEVEL 01</div>
+  <div class="right-btns">
+    <button id="soundBtn" class="icon-btn" title="เปิด/ปิดเสียง">🔊</button>
+    <button id="fullscreenBtn" class="icon-btn fs-btn" title="ขยายเต็มจอ">⛶</button>
+  </div>
+</div>
+
+<!-- ปุ่มสลับวิชา: คณิตศาสตร์ / ภาษาไทย -->
+<div id="subjectSelector">
+  <button class="subj-btn active" data-subject="math">🔢 วิชาคณิตศาสตร์</button>
+  <button class="subj-btn" data-subject="thai">🇹🇭 วิชาภาษาไทย</button>
+</div>
+
+<!-- แถบเลือกระดับความยาก -->
+<div id="levelSelector">
+  <button class="lvl-btn active" data-level="1">ขั้น 1: บวก ลบ (+ -)</button>
+  <button class="lvl-btn" data-level="2">ขั้น 2: คูณ (×)</button>
+  <button class="lvl-btn" data-level="3">ขั้น 3: หาร (÷)</button>
+  <button class="lvl-btn" data-level="4">ขั้น 4: ยกกำลัง (x²)</button>
+</div>
+
+<div id="status">กดปุ่ม "เปิดกล้องและเริ่ม AI" เพื่อใช้มือเล่นเกม</div>
+
+<div id="mainContainer">
+  <div id="game">
+    <!-- คำใบ้สำหรับวิชาภาษาไทย -->
+    <div id="hintBox">คำใบ้: สัตว์เลี้ยงร้องเหมียวๆ</div>
+
+    <!-- โหมดคณิตศาสตร์ -->
+    <div id="equationRow">
+      <div id="num1Box" class="eq-card">1</div>
+      <div id="opBox" class="eq-card">+</div>
+      <div id="num2Box" class="eq-card">1</div>
+      <div id="eqSign" class="eq-card">=</div>
+      <div id="mathAnswer" class="eq-card answer-dropzone">?</div>
+    </div>
+
+    <!-- โหมดภาษาไทย -->
+    <div id="thaiWordRow">
+      <div id="thaiPart1" class="thai-card">แม</div>
+      <div id="thaiAnswer" class="eq-card answer-dropzone">?</div>
+      <div id="thaiPart2" class="thai-card"></div>
+    </div>
+
+    <div id="tiles"></div>
+
+    <div id="feedback"></div>
+    <button id="next" class="action-btn next">โจทย์ถัดไป ➔</button>
+  </div>
+
+  <div id="cameraSection">
+    <div id="cameraArea">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="controls">
+      <button id="start" class="action-btn">เปิดกล้องและเริ่ม AI</button>
+      <button id="stop" class="action-btn stop" disabled>ปิดกล้อง</button>
+    </div>
+  </div>
+</div>
+
+<div id="handCursor"></div>
+
+<script type="module">
+import {
+  HandLandmarker,
+  FilesetResolver
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const statusText = document.getElementById("status");
+const feedback = document.getElementById("feedback");
+const handCursor = document.getElementById("handCursor");
+const startBtn = document.getElementById("start");
+const stopBtn = document.getElementById("stop");
+const nextBtn = document.getElementById("next");
+const resetBtn = document.getElementById("resetBtn");
+const soundBtn = document.getElementById("soundBtn");
+const fullscreenBtn = document.getElementById("fullscreenBtn");
+const scoreDisplay = document.getElementById("scoreDisplay");
+const levelTitle = document.getElementById("levelTitle");
+const levelBtns = document.querySelectorAll(".lvl-btn");
+const subjBtns = document.querySelectorAll(".subj-btn");
+
+const equationRow = document.getElementById("equationRow");
+const thaiWordRow = document.getElementById("thaiWordRow");
+const hintBox = document.getElementById("hintBox");
+const mathAnswerBox = document.getElementById("mathAnswer");
+const thaiAnswerBox = document.getElementById("thaiAnswer");
+
+let handLandmarker = null;
+let cameraStream = null;
+let running = false;
+let animationId = null;
+
+let selectedTile = null;
+let correctAnswer = "2";
+let lastGrab = false;
+let currentSubject = "math"; // "math" หรือ "thai"
+let currentLevel = 1;
+let score = 0;
+let soundEnabled = true;
+let autoNextTimer = null;
+let isAnswered = false;
+
+// คลังคำศัพท์ภาษาไทยแบ่งตามระดับความยาก 4 ขั้น
+const thaiQuestions = {
+  1: [ // ขั้น 1: คำพื้นฐาน ตัวสะกดตรงมาตรา
+    { part1: "แม", part2: "", ans: "ว", choices: ["ว", "ง", "ม", "น"], hint: "คำใบ้: สัตว์เลี้ยงร้องเหมียวๆ" },
+    { part1: "ช้า", part2: "", ans: "ง", choices: ["ง", "น", "ม", "ก"], hint: "คำใบ้: สัตว์ตัวใหญ่มีงวงยาว" },
+    { part1: "บ้า", part2: "", ans: "น", choices: ["น", "ม", "ง", "ย"], hint: "คำใบ้: ที่อยู่อาศัยของเรา" },
+    { part1: "โร", part2: "เรียน", ans: "ง", choices: ["ง", "น", "ม", "ล"], hint: "คำใบ้: สถานที่ไปเรียนหนังสือ" },
+    { part1: "ป", part2: "า", ans: "ล", choices: ["ล", "ร", "ว", "น"], hint: "คำใบ้: สัตว์น้ำว่ายอยู่ในคลอง" },
+    { part1: "ด", part2: "กไม้", ans: "อ", choices: ["อ", "า", "ี", "ู"], hint: "คำใบ้: มีกลิ่นหอม สีสันสวยงาม" },
+    { part1: "น", part2: "ก", ans: "ก", choices: ["ก", "ด", "บ", "ง"], hint: "คำใบ้: สัตว์มีปีกบินได้บนท้องฟ้า" },
+    { part1: "ส้", part2: "", ans: "ม", choices: ["ม", "น", "ง", "ว"], hint: "คำใบ้: ผลไม้ลูกกลมสีส้ม รสเปรี้ยวหวาน" }
+  ],
+  2: [ // ขั้น 2: คำควบกล้ำ และ อักษรนำ
+    { part1: "ป", part2: "ูก", ans: "ล", choices: ["ล", "ร", "ว", "น"], hint: "คำใบ้: นำต้นไม้ลงดินให้เติบโต" },
+    { part1: "ก", part2: "าบ", ans: "ร", choices: ["ร", "ล", "ว", "ย"], hint: "คำใบ้: แสดงความเคารพผู้ใหญ่" },
+    { part1: "ห", part2: "วก", ans: "ม", choices: ["ม", "น", "ง", "ว"], hint: "คำใบ้: สิ่งของสวมศีรษะกันแดด" },
+    { part1: "ค", part2: "าย", ans: "ว", choices: ["ว", "ร", "ล", "ง"], hint: "คำใบ้: สัตว์ช่วยชาวนาไถนา" },
+    { part1: "ห", part2: "ังสือ", ans: "น", choices: ["น", "ม", "ง", "ล"], hint: "คำใบ้: ใช้สำหรับอ่านหาความรู้" },
+    { part1: "ก", part2: "้วย", ans: "ล", choices: ["ล", "ร", "ว", "ม"], hint: "คำใบ้: ผลไม้สีเหลือง ลิงชอบกิน" }
+  ],
+  3: [ // ขั้น 3: ตัวสะกดไม่ตรงมาตรา
+    { part1: "เม", part2: "", ans: "ฆ", choices: ["ฆ", "ค", "ก", "ข"], hint: "คำใบ้: ก้อนสีขาวลอยอยู่บนท้องฟ้า" },
+    { part1: "กระดา", part2: "", ans: "ษ", choices: ["ษ", "ส", "ศ", "ช"], hint: "คำใบ้: แผ่นบางๆ ใช้เขียนหรือวาดรูป" },
+    { part1: "ความสุ", part2: "", ans: "ข", choices: ["ข", "ก", "ค", "ฆ"], hint: "คำใบ้: ความรู้สึกสบายใจ ยินดี" },
+    { part1: "ตำรว", part2: "", ans: "จ", choices: ["จ", "ด", "ต", "ช"], hint: "คำใบ้: ผู้พิทักษ์สันติราษฎร์ จับผู้ร้าย" },
+    { part1: "อาหา", part2: "", ans: "ร", choices: ["ร", "น", "ล", "ณ"], hint: "คำใบ้: สิ่งที่เรารับประทานทุกวัน" },
+    { part1: "ประเท", part2: "", ans: "ศ", choices: ["ศ", "ส", "ษ", "ช"], hint: "คำใบ้: ดินแดนหรือชาติ เช่น ประเทศไทย" }
+  ],
+  4: [ // ขั้น 4: คำที่มีตัวการันต์ และ คำยาก
+    { part1: "ดวงจันท", part2: "", ans: "ร์", choices: ["ร์", "น์", "ต์", "ย์"], hint: "คำใบ้: ส่องแสงสว่างบนฟ้าเวลากลางคืน" },
+    { part1: "รถยน", part2: "", ans: "ต์", choices: ["ต์", "ท์", "ร์", "น์"], hint: "คำใบ้: ยานพาหนะ 4 ล้อ ขับบนถนน" },
+    { part1: "วันอาทิต", part2: "", ans: "ย์", choices: ["ย์", "ร์", "ต์", "น์"], hint: "คำใบ้: วันหยุดสุดสัปดาห์ สีแดง" },
+    { part1: "สมบูร", part2: "", ans: "ณ์", choices: ["ณ์", "น์", "ร์", "ต์"], hint: "คำใบ้: ครบถ้วน ไม่มีสิ่งใดขาดตก" },
+    { part1: "ประโยช", part2: "", ans: "น์", choices: ["น์", "ณ์", "ต์", "ย์"], hint: "คำใบ้: สิ่งที่ดีและมีคุณค่า" },
+    { part1: "สัปดา", part2: "", ans: "ห์", choices: ["ห์", "ต์", "ร์", "ย์"], hint: "คำใบ้: ช่วงเวลา 7 วัน" }
+  ]
+};
+
+const levelLabels = {
+  math: {
+    1: "ขั้น 1: บวก ลบ (+ -)",
+    2: "ขั้น 2: คูณ (×)",
+    3: "ขั้น 3: หาร (÷)",
+    4: "ขั้น 4: ยกกำลัง (x²)"
+  },
+  thai: {
+    1: "ขั้น 1: คำพื้นฐาน",
+    2: "ขั้น 2: ควบกล้ำ/อักษรนำ",
+    3: "ขั้น 3: สะกดไม่ตรงมาตรา",
+    4: "ขั้น 4: ตัวการันต์/คำยาก"
+  }
+};
+
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function playSound(type) {
+  if (!soundEnabled) return;
+  if (!audioCtx) audioCtx = new AudioContext();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  if (type === "grab") {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.exponentialRampToValueAtTime(750, now + 0.1);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  } else if (type === "correct") {
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((freq, idx) => {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(freq, now + idx * 0.09);
+      g.gain.setValueAtTime(0.3, now + idx * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.09 + 0.25);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start(now + idx * 0.09);
+      o.stop(now + idx * 0.09 + 0.25);
+    });
+  } else if (type === "wrong") {
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.linearRampToValueAtTime(130, now + 0.25);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  }
+}
+
+function spawnConfetti() {
+  const colors = ["#ff5252", "#ffeb3b", "#40c4ff", "#69f0ae", "#e040fb", "#ffab40"];
+  for (let i = 0; i < 45; i++) {
+    const conf = document.createElement("div");
+    conf.className = "confetti";
+    conf.style.left = Math.random() * 100 + "vw";
+    conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    conf.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+    conf.style.animationDuration = (Math.random() * 1.2 + 1) + "s";
+    document.body.appendChild(conf);
+    setTimeout(() => conf.remove(), 2200);
+  }
+}
+
+const HAND_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],
+  [0,17]
+];
+
+function getActiveAnswerBox() {
+  return currentSubject === "math" ? mathAnswerBox : thaiAnswerBox;
+}
+
+function generateMathQuestion() {
+  let num1, op, num2, ans;
+
+  if (currentLevel === 1) {
+    const isPlus = Math.random() > 0.4;
+    if (isPlus) {
+      num1 = Math.floor(Math.random() * 9) + 1;
+      num2 = Math.floor(Math.random() * 9) + 1;
+      op = "+";
+      ans = num1 + num2;
+    } else {
+      num1 = Math.floor(Math.random() * 10) + 3;
+      num2 = Math.floor(Math.random() * (num1 - 1)) + 1;
+      op = "-";
+      ans = num1 - num2;
+    }
+  } else if (currentLevel === 2) {
+    num1 = Math.floor(Math.random() * 8) + 2;
+    num2 = Math.floor(Math.random() * 8) + 2;
+    op = "×";
+    ans = num1 * num2;
+  } else if (currentLevel === 3) {
+    ans = Math.floor(Math.random() * 8) + 2;
+    num2 = Math.floor(Math.random() * 7) + 2;
+    num1 = ans * num2;
+    op = "÷";
+  } else {
+    const exp = Math.random() > 0.35 ? 2 : 3;
+    num1 = exp === 2 ? Math.floor(Math.random() * 8) + 2 : Math.floor(Math.random() * 3) + 2;
+    op = "^";
+    num2 = exp;
+    ans = Math.pow(num1, num2);
+  }
+
+  const choices = new Set([ans]);
+  while (choices.size < 4) {
+    const spread = Math.max(4, Math.ceil(ans * 0.3));
+    const offset = Math.floor(Math.random() * (spread * 2 + 1)) - spread;
+    const candidate = ans + offset;
+    if (candidate >= 0 && candidate !== ans) {
+      choices.add(candidate);
+    }
+  }
+
+  return {
+    num1, op, num2,
+    ans: String(ans),
+    choices: Array.from(choices).map(String).sort(() => Math.random() - 0.5)
+  };
+}
+
+function loadQuestion() {
+  if (autoNextTimer) {
+    clearTimeout(autoNextTimer);
+    autoNextTimer = null;
+  }
+  isAnswered = false;
+  feedback.innerHTML = "";
+  selectedTile = null;
+
+  let choicesList = [];
+
+  if (currentSubject === "math") {
+    equationRow.style.display = "flex";
+    thaiWordRow.style.display = "none";
+    hintBox.style.display = "none";
+
+    const q = generateMathQuestion();
+    correctAnswer = q.ans;
+
+    document.getElementById("num1Box").textContent = q.num1;
+    document.getElementById("opBox").textContent = q.op;
+    document.getElementById("num2Box").textContent = q.num2;
+
+    mathAnswerBox.textContent = "?";
+    mathAnswerBox.classList.remove("correct", "hover");
+    choicesList = q.choices;
+  } else {
+    equationRow.style.display = "none";
+    thaiWordRow.style.display = "flex";
+    hintBox.style.display = "inline-block";
+
+    const pool = thaiQuestions[currentLevel];
+    const q = pool[Math.floor(Math.random() * pool.length)];
+    correctAnswer = q.ans;
+
+    const p1 = document.getElementById("thaiPart1");
+    const p2 = document.getElementById("thaiPart2");
+
+    p1.textContent = q.part1;
+    p1.style.display = q.part1 ? "flex" : "none";
+
+    p2.textContent = q.part2;
+    p2.style.display = q.part2 ? "flex" : "none";
+
+    hintBox.textContent = q.hint;
+    thaiAnswerBox.textContent = "?";
+    thaiAnswerBox.classList.remove("correct", "hover");
+    choicesList = [...q.choices].sort(() => Math.random() - 0.5);
+  }
+
+  const tilesContainer = document.getElementById("tiles");
+  tilesContainer.innerHTML = choicesList
+    .map(val => `<div class="tile" data-value="${val}">${val}</div>`)
+    .join("");
+
+  enableTouchFallback();
+}
+
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function findTileAt(x, y) {
+  const tiles = document.querySelectorAll(".tile");
+  for (const tile of tiles) {
+    const r = tile.getBoundingClientRect();
+    if (x >= r.left - 15 && x <= r.right + 15 && y >= r.top - 15 && y <= r.bottom + 15) {
+      return tile;
+    }
+  }
+  return null;
+}
+
+function isInsideAnswer(x, y) {
+  const box = getActiveAnswerBox();
+  const r = box.getBoundingClientRect();
+  return x >= r.left - 25 && x <= r.right + 25 && y >= r.top - 25 && y <= r.bottom + 25;
+}
+
+function isOverElement(el, x, y) {
+  const r = el.getBoundingClientRect();
+  return x >= r.left - 10 && x <= r.right + 10 && y >= r.top - 10 && y <= r.bottom + 10;
+}
+
+function checkAnswer(tile) {
+  if (isAnswered) return;
+  const value = tile.dataset.value;
+  const box = getActiveAnswerBox();
+  box.textContent = value;
+
+  if (value === correctAnswer) {
+    isAnswered = true;
+    score += 10;
+    scoreDisplay.textContent = `SCORE ${score}`;
+    box.classList.add("correct");
+    playSound("correct");
+    spawnConfetti();
+
+    feedback.innerHTML = `<span class="checkmark">✔</span> <span style="color:#2e7d32;">ถูกต้อง! +10 คะแนน</span>`;
+
+    autoNextTimer = setTimeout(() => {
+      loadQuestion();
+    }, 2000);
+  } else {
+    playSound("wrong");
+    feedback.innerHTML = `<span style="color:#d32f2f;">✖ ยังไม่ถูก ลองใหม่นะ!</span>`;
+  }
+}
+
+async function startCamera() {
+  if (running) return;
+  startBtn.disabled = true;
+
+  if (!audioCtx) audioCtx = new AudioContext();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  try {
+    if (!handLandmarker) {
+      statusText.textContent = "กำลังโหลด AI ตรวจจับมือ (รอสักครู่)...";
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+      );
+
+      handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath:
+            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numHands: 1
+      });
+    }
+
+    statusText.textContent = "กำลังเปิดกล้อง...";
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+
+    video.srcObject = cameraStream;
+    await new Promise((resolve) => {
+      video.onloadedmetadata = () => {
+        video.play();
+        resolve();
+      };
+    });
+
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+
+    running = true;
+    stopBtn.disabled = false;
+    statusText.textContent = "ยกมือขึ้น จีบนิ้วเพื่อหยิบคำตอบได้เลย!";
+    detectHands();
+
+  } catch (error) {
+    console.error(error);
+    startBtn.disabled = false;
+    statusText.textContent = "เปิดกล้องไม่สำเร็จ: " + error.message;
+  }
+}
+
+function detectHands() {
+  if (!running || !handLandmarker) return;
+
+  if (video.readyState >= 2) {
+    const result = handLandmarker.detectForVideo(video, performance.now());
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (result.landmarks && result.landmarks.length > 0) {
+      const hand = result.landmarks[0];
+
+      ctx.strokeStyle = "#00e5ff";
+      ctx.lineWidth = 3;
+      for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
+        const a = hand[startIdx];
+        const b = hand[endIdx];
+        ctx.beginPath();
+        ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
+        ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#ffea00";
+      for (const point of hand) {
+        ctx.beginPath();
+        ctx.arc(point.x * canvas.width, point.y * canvas.height, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const thumb = hand[4];
+      const index = hand[8];
+      const pinchX = (thumb.x + index.x) / 2;
+      const pinchY = (thumb.y + index.y) / 2;
+
+      const screenX = (1 - pinchX) * window.innerWidth;
+      const screenY = pinchY * window.innerHeight;
+
+      handCursor.style.display = "block";
+      handCursor.style.left = screenX + "px";
+      handCursor.style.top = screenY + "px";
+
+      const grabbing = distance(thumb, index) < 0.075;
+      handCursor.classList.toggle("grabbing", grabbing);
+
+      const interactiveBtns = [nextBtn, resetBtn, soundBtn, fullscreenBtn, ...levelBtns, ...subjBtns];
+      interactiveBtns.forEach(btn => {
+        if (!selectedTile && isOverElement(btn, screenX, screenY)) {
+          btn.classList.add("hand-hover");
+        } else {
+          btn.classList.remove("hand-hover");
+        }
+      });
+
+      if (grabbing && !lastGrab) {
+        let clickedButton = false;
+        for (const btn of interactiveBtns) {
+          if (isOverElement(btn, screenX, screenY)) {
+            btn.click();
+            clickedButton = true;
+            break;
+          }
+        }
+
+        if (!clickedButton) {
+          selectedTile = findTileAt(screenX, screenY);
+          if (selectedTile) {
+            selectedTile.classList.add("selected");
+            playSound("grab");
+          }
+        }
+      }
+
+      const activeBox = getActiveAnswerBox();
+
+      if (grabbing && selectedTile) {
+        const rect = selectedTile.getBoundingClientRect();
+        selectedTile.style.position = "fixed";
+        selectedTile.style.left = (screenX - rect.width / 2) + "px";
+        selectedTile.style.top = (screenY - rect.height / 2) + "px";
+        selectedTile.style.pointerEvents = "none";
+
+        activeBox.classList.toggle("hover", isInsideAnswer(screenX, screenY));
+      }
+
+      if (!grabbing && lastGrab && selectedTile) {
+        activeBox.classList.remove("hover");
+
+        if (isInsideAnswer(screenX, screenY)) {
+          checkAnswer(selectedTile);
+        }
+
+        selectedTile.style.position = "";
+        selectedTile.style.left = "";
+        selectedTile.style.top = "";
+        selectedTile.style.pointerEvents = "";
+        selectedTile.classList.remove("selected");
+        selectedTile = null;
+      }
+
+      lastGrab = grabbing;
+    } else {
+      handCursor.style.display = "none";
+    }
+  }
+
+  animationId = requestAnimationFrame(detectHands);
+}
+
+function stopCamera() {
+  running = false;
+  if (animationId) cancelAnimationFrame(animationId);
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+  video.srcObject = null;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  handCursor.style.display = "none";
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+  statusText.textContent = "ปิดกล้องแล้ว";
+}
+
+function enableTouchFallback() {
+  const tiles = document.querySelectorAll(".tile");
+  const activeBox = getActiveAnswerBox();
+
+  tiles.forEach(tile => {
+    tile.addEventListener("pointerdown", (e) => {
+      if (running) return;
+      playSound("grab");
+      tile.setPointerCapture(e.pointerId);
+      tile.classList.add("selected");
+      const rect = tile.getBoundingClientRect();
+      tile.style.position = "fixed";
+      tile.style.left = (e.clientX - rect.width / 2) + "px";
+      tile.style.top = (e.clientY - rect.height / 2) + "px";
+
+      const onMove = (ev) => {
+        tile.style.left = (ev.clientX - rect.width / 2) + "px";
+        tile.style.top = (ev.clientY - rect.height / 2) + "px";
+        activeBox.classList.toggle("hover", isInsideAnswer(ev.clientX, ev.clientY));
+      };
+
+      const onUp = (ev) => {
+        tile.removeEventListener("pointermove", onMove);
+        tile.removeEventListener("pointerup", onUp);
+        activeBox.classList.remove("hover");
+        if (isInsideAnswer(ev.clientX, ev.clientY)) {
+          checkAnswer(tile);
+        }
+        tile.style.position = "";
+        tile.style.left = "";
+        tile.style.top = "";
+        tile.classList.remove("selected");
+      };
+
+      tile.addEventListener("pointermove", onMove);
+      tile.addEventListener("pointerup", onUp);
+    });
+  });
+}
+
+// สลับวิชา (คณิตศาสตร์ / ภาษาไทย)
+subjBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    subjBtns.forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentSubject = btn.dataset.subject;
+
+    // อัปเดตชื่อปุ่มระดับความยากตามวิชาที่เลือก
+    levelBtns.forEach(lvlBtn => {
+      const lvl = lvlBtn.dataset.level;
+      lvlBtn.textContent = levelLabels[currentSubject][lvl];
+    });
+
+    playSound("grab");
+    loadQuestion();
+  });
+});
+
+// เปลี่ยนระดับความยาก
+levelBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    levelBtns.forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentLevel = Number(btn.dataset.level);
+    levelTitle.textContent = `LEVEL 0${currentLevel}`;
+    playSound("grab");
+    loadQuestion();
+  });
+});
+
+fullscreenBtn.addEventListener("click", async () => {
+  playSound("grab");
+  try {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      } else if (document.documentElement.webkitRequestFullscreen) {
+        await document.documentElement.webkitRequestFullscreen();
+      }
+    } else {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        await document.webkitExitFullscreen();
+      }
+    }
+  } catch (err) {
+    console.error("Fullscreen error:", err);
+  }
+});
+
+document.addEventListener("fullscreenchange", () => {
+  fullscreenBtn.textContent = document.fullscreenElement ? "🗗" : "⛶";
+});
+
+soundBtn.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+  if (soundEnabled) playSound("grab");
+});
+
+resetBtn.addEventListener("click", () => {
+  score = 0;
+  scoreDisplay.textContent = "SCORE 0";
+  playSound("grab");
+  loadQuestion();
+});
+
+startBtn.addEventListener("click", startCamera);
+stopBtn.addEventListener("click", stopCamera);
+nextBtn.addEventListener("click", () => {
+  playSound("grab");
+  loadQuestion();
+});
+
+loadQuestion();
+</script>
+
+</body>
+</html>
