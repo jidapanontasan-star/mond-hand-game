@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MOND HAND & BOXING GAME</title>
+<title>MOND HAND & CHESS GAME</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Kanit:wght@500;700&display=swap" rel="stylesheet">
 
 <style>
@@ -74,7 +74,7 @@ body {
 #scoreDisplay { color: #37474f; }
 #levelTitle { color: #ff6d00; }
 
-/* แถบเลือกโหมด 4 วิชา + กีฬาต่อยมวย */
+/* แถบเลือกโหมด 4 วิชา + หมากรุก */
 #subjectSelector {
   display: flex;
   justify-content: center;
@@ -106,9 +106,9 @@ body {
   transform: scale(1.05);
 }
 
-.subj-btn[data-subject="boxing"].active {
-  background: linear-gradient(180deg, #1e88e5, #b71c1c);
-  box-shadow: 0 4px 0 #4a0000;
+.subj-btn[data-subject="chess"].active {
+  background: linear-gradient(180deg, #8d6e63, #4e342e);
+  box-shadow: 0 4px 0 #260e04;
 }
 
 .subj-btn.hand-hover {
@@ -177,27 +177,110 @@ body {
 }
 
 #game {
-  flex: 1 1 640px;
+  flex: 1 1 620px;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-/* สนามเวทีมวย 1v1 (สไตล์ Punchers: มุมน้ำเงิน vs มุมแดง) */
-#boxingArenaWrapper {
+/* =========================================
+   กระดานหมากรุก (Chess Board)
+   ========================================= */
+#chessWrapper {
   display: none;
   flex-direction: column;
   align-items: center;
-  width: 100%;
+  gap: 8px;
 }
 
-#boxingCanvas {
-  width: min(740px, 96%);
-  aspect-ratio: 16 / 10;
-  border-radius: 24px;
-  border: 5px solid #ffffff;
-  box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-  background: #041326;
+#chessStatusBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: min(460px, 92vw);
+  background: rgba(255, 255, 255, 0.94);
+  padding: 6px 16px;
+  border-radius: 16px;
+  border: 3px solid #8d6e63;
+  font-family: 'Kanit', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #3e2723;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+#chessBoard {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: min(460px, 92vw);
+  height: min(460px, 92vw);
+  border: 8px solid #4e342e;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+  overflow: hidden;
+  background: #4e342e;
+}
+
+.chess-sq {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(30px, 5.2vw, 46px);
+  cursor: pointer;
+  position: relative;
+  transition: background-color 0.12s;
+}
+
+.chess-sq.light {
+  background-color: #f5e6c8;
+}
+
+.chess-sq.dark {
+  background-color: #9e6b43;
+}
+
+.chess-sq.selected {
+  background-color: #ffd54f !important;
+  box-shadow: inset 0 0 0 4px #ff6f00;
+}
+
+.chess-sq.last-move {
+  background-color: rgba(255, 235, 59, 0.55) !important;
+}
+
+.chess-sq.hand-hover {
+  box-shadow: inset 0 0 0 4px #00e5ff;
+}
+
+.chess-sq.valid-move::after {
+  content: "";
+  width: 32%;
+  height: 32%;
+  border-radius: 50%;
+  background: rgba(0, 200, 83, 0.78);
+  box-shadow: 0 0 8px rgba(0, 200, 83, 0.9);
+  pointer-events: none;
+}
+
+.chess-sq.valid-capture {
+  box-shadow: inset 0 0 0 5px #ff1744 !important;
+}
+
+.chess-piece {
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 2px rgba(0,0,0,0.35));
+}
+
+.chess-piece.white {
+  color: #ffffff;
+  -webkit-text-stroke: 1.5px #212121;
+}
+
+.chess-piece.black {
+  color: #212121;
+  -webkit-text-stroke: 0.8px #ffffff;
 }
 
 #hintBox {
@@ -541,13 +624,13 @@ body {
   </div>
 </div>
 
-<!-- ปุ่มสลับ 4 วิชา + กีฬาต่อยมวย -->
+<!-- ปุ่มสลับ 4 วิชา + หมากรุก -->
 <div id="subjectSelector">
   <button class="subj-btn active" data-subject="math">🔢 คณิตศาสตร์</button>
   <button class="subj-btn" data-subject="thai">🇹🇭 ภาษาไทย</button>
   <button class="subj-btn" data-subject="english">🇬🇧 ภาษาอังกฤษ</button>
   <button class="subj-btn" data-subject="science">🔬 วิทยาศาสตร์</button>
-  <button class="subj-btn" data-subject="boxing">🥊 กีฬาต่อยมวย</button>
+  <button class="subj-btn" data-subject="chess">♟️ หมากรุก</button>
 </div>
 
 <!-- แถบเลือกระดับความยาก -->
@@ -558,7 +641,7 @@ body {
   <button class="lvl-btn" data-level="4">ขั้น 4: ยกกำลัง (x²)</button>
 </div>
 
-<div id="status">กดปุ่ม "เปิดกล้องและเริ่ม AI" เพื่อใช้มือและร่างกายเล่นเกม</div>
+<div id="status">กดปุ่ม "เปิดกล้องและเริ่ม AI" เพื่อใช้มือเล่นเกม</div>
 
 <div id="mainContainer">
   <div id="game">
@@ -586,9 +669,13 @@ body {
       <div id="scienceAnswer" class="answer-dropzone">?</div>
     </div>
 
-    <!-- โหมดกีฬาต่อยมวย 1v1 (มุมน้ำเงินของเรา vs มุมแดงคู่ชก) -->
-    <div id="boxingArenaWrapper">
-      <canvas id="boxingCanvas" width="880" height="550"></canvas>
+    <!-- โหมดหมากรุก (Chess) -->
+    <div id="chessWrapper">
+      <div id="chessStatusBar">
+        <span id="chessTurnText">⚪ ตาของคุณ (หมากขาว)</span>
+        <span id="chessCaptureScore">กินหมาก: 0</span>
+      </div>
+      <div id="chessBoard"></div>
     </div>
 
     <div id="tiles"></div>
@@ -615,15 +702,12 @@ body {
 <script type="module">
 import {
   HandLandmarker,
-  PoseLandmarker,
   FilesetResolver
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
 const video = document.getElementById("video");
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
-const boxingCanvas = document.getElementById("boxingCanvas");
-const bCtx = boxingCanvas.getContext("2d");
 
 const statusText = document.getElementById("status");
 const feedback = document.getElementById("feedback");
@@ -642,7 +726,10 @@ const subjBtns = document.querySelectorAll(".subj-btn");
 const equationRow = document.getElementById("equationRow");
 const wordRow = document.getElementById("wordRow");
 const scienceRow = document.getElementById("scienceRow");
-const boxingArenaWrapper = document.getElementById("boxingArenaWrapper");
+const chessWrapper = document.getElementById("chessWrapper");
+const chessBoardEl = document.getElementById("chessBoard");
+const chessTurnText = document.getElementById("chessTurnText");
+const chessCaptureScore = document.getElementById("chessCaptureScore");
 const tilesContainer = document.getElementById("tiles");
 const hintBox = document.getElementById("hintBox");
 
@@ -654,7 +741,6 @@ const wordPart1 = document.getElementById("wordPart1");
 const wordPart2 = document.getElementById("wordPart2");
 
 let handLandmarker = null;
-let poseLandmarker = null;
 let cameraStream = null;
 let running = false;
 let animationId = null;
@@ -662,7 +748,7 @@ let animationId = null;
 let selectedTile = null;
 let correctAnswer = "2";
 let lastGrab = false;
-let currentSubject = "math";
+let currentSubject = "math"; // "math", "thai", "english", "science", "chess"
 let currentLevel = 1;
 let score = 0;
 let soundEnabled = true;
@@ -670,49 +756,22 @@ let autoNextTimer = null;
 let isAnswered = false;
 
 // ==========================================
-// ตัวแปรระบบต่อยมวย 1v1 (มุมน้ำเงิน vs มุมแดง)
+// ตัวแปรระบบหมากรุกสากล (Chess Engine)
 // ==========================================
-let blueScore = 0;
-let redScore = 0;
-let blueBestPunch = 0;
-let redBestPunch = 0;
-let matchTimer = 60;
-let lastTimerTick = 0;
-let matchOver = false;
+let chessBoard = []; // 8x8: 'wP','wR','wN','wB','wQ','wK' | 'bP','bR','bN','bB','bQ','bK' | null
+let chessTurn = "w"; // "w" = ผู้เล่น, "b" = AI
+let selectedSq = null; // { r, c }
+let validMoves = []; // [{ r, c }]
+let lastMove = null; // { fromR, fromC, toR, toC }
+let chessGameOver = false;
+let capturedValue = 0;
 
-let screenShake = 0;
-let hitEffects = []; // { x, y, text, color, life }
-let particles = [];
-
-// ท่าทางครึ่งตัวของเรา (มุมน้ำเงิน - ฝั่งซ้ายหันหน้าไปทางขวา)
-let playerTrack = {
-  bodyLean: 0,       // เอียงตัวเดินหน้า/ถอยหลัง (-1 ถึง 1)
-  headDuck: 0,       // ก้มหลบ (0 ถึง 1)
-  lPunchExt: 0,      // ระยะยืดหมัดซ้าย (0 ถึง 1)
-  rPunchExt: 0,      // ระยะยืดหมัดขวา (0 ถึง 1)
-  lHeight: 0.4,      // ความสูงหมัดซ้าย (0=หัว, 1=ลำตัว)
-  rHeight: 0.4,      // ความสูงหมัดขวา (0=หัว, 1=ลำตัว)
-  guarding: false,   // ยกการ์ดบังหน้าอยู่หรือไม่
-  prevLWristX: 0.5,
-  prevRWristX: 0.5,
-  lHitCooldown: 0,
-  rHitCooldown: 0,
-  hurtTimer: 0
+const PIECE_UNICODE = {
+  wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+  bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
 };
 
-// คู่ชก AI (มุมแดง - ฝั่งขวาหันหน้ามาทางซ้าย)
-let aiBoxer = {
-  xOffset: 0,
-  lPunchExt: 0,
-  rPunchExt: 0,
-  lHeight: 0.35,
-  rHeight: 0.45,
-  guarding: true,
-  hurtTimer: 0,
-  nextActionTime: 0,
-  attackingArm: null, // "left" | "right" | null
-  attackPhase: 0
-};
+const PIECE_VALUES = { P: 10, N: 30, B: 30, R: 50, Q: 90, K: 900 };
 
 // คลังคำศัพท์ภาษาไทย 4 ขั้น
 const thaiQuestions = {
@@ -824,11 +883,11 @@ const levelLabels = {
     3: "ขั้น 3: แรงและพลังงาน",
     4: "ขั้น 4: โลกและอวกาศ"
   },
-  boxing: {
-    1: "ขั้น 1: รุ่นฝึกซ้อม",
-    2: "ขั้น 2: รุ่นสมัครเล่น",
-    3: "ขั้น 3: รุ่นแชมป์เปี้ยน",
-    4: "ขั้น 4: รุ่นเฮฟวี่เวทโลก"
+  chess: {
+    1: "ขั้น 1: ฝึกหัด (AI ง่าย)",
+    2: "ขั้น 2: มือสมัครเล่น (AI ปานกลาง)",
+    3: "ขั้น 3: นักแข่ง (AI เก่ง)",
+    4: "ขั้น 4: เซียนหมากรุก (AI ฉลาด)"
   }
 };
 
@@ -848,28 +907,28 @@ function playSound(type) {
 
   if (type === "grab") {
     osc.type = "sine";
-    osc.frequency.setValueAtTime(400, now);
-    osc.frequency.exponentialRampToValueAtTime(750, now + 0.1);
-    gain.gain.setValueAtTime(0.25, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(750, now + 0.09);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
     osc.start(now);
-    osc.stop(now + 0.1);
-  } else if (type === "punch") {
+    osc.stop(now + 0.09);
+  } else if (type === "move") {
     osc.type = "triangle";
-    osc.frequency.setValueAtTime(175, now);
-    osc.frequency.exponentialRampToValueAtTime(38, now + 0.18);
-    gain.gain.setValueAtTime(0.55, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
-    osc.start(now);
-    osc.stop(now + 0.18);
-  } else if (type === "block") {
-    osc.type = "square";
-    osc.frequency.setValueAtTime(260, now);
-    osc.frequency.exponentialRampToValueAtTime(120, now + 0.1);
-    gain.gain.setValueAtTime(0.2, now);
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(140, now + 0.1);
+    gain.gain.setValueAtTime(0.3, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
     osc.start(now);
     osc.stop(now + 0.1);
+  } else if (type === "capture") {
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.16);
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+    osc.start(now);
+    osc.stop(now + 0.16);
   } else if (type === "correct") {
     const notes = [523.25, 659.25, 783.99, 1046.50];
     notes.forEach((freq, idx) => {
@@ -975,20 +1034,307 @@ function generateMathQuestion() {
   };
 }
 
-function resetBoxingMatch() {
-  blueScore = 0;
-  redScore = 0;
-  blueBestPunch = 0;
-  redBestPunch = 0;
-  matchTimer = 60;
-  matchOver = false;
-  lastTimerTick = performance.now();
-  aiBoxer.nextActionTime = performance.now() + 1500;
-  aiBoxer.attackingArm = null;
-  aiBoxer.lPunchExt = 0;
-  aiBoxer.rPunchExt = 0;
-  hitEffects = [];
-  particles = [];
+// ==========================================
+// ตรรกะเกมหมากรุก (Chess Rules & AI)
+// ==========================================
+function initChessGame() {
+  chessBoard = [
+    ["bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR"],
+    ["bP", "bP", "bP", "bP", "bP", "bP", "bP", "bP"],
+    [null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null],
+    ["wP", "wP", "wP", "wP", "wP", "wP", "wP", "wP"],
+    ["wR", "wN", "wB", "wQ", "wK", "wB", "wN", "wR"]
+  ];
+  chessTurn = "w";
+  selectedSq = null;
+  validMoves = [];
+  lastMove = null;
+  chessGameOver = false;
+  capturedValue = 0;
+  chessTurnText.textContent = "⚪ ตาของคุณ (หมากขาว)";
+  chessCaptureScore.textContent = "กินหมาก: 0";
+  renderChessBoard();
+}
+
+function getPseudoMoves(board, r, c) {
+  const piece = board[r][c];
+  if (!piece) return [];
+  const color = piece[0];
+  const type = piece[1];
+  const moves = [];
+
+  const inBounds = (nr, nc) => nr >= 0 && nr < 8 && nc >= 0 && nc < 8;
+  const isEnemy = (nr, nc) => board[nr][nc] && board[nr][nc][0] !== color;
+  const isEmpty = (nr, nc) => !board[nr][nc];
+
+  if (type === "P") {
+    const dir = color === "w" ? -1 : 1;
+    const startRow = color === "w" ? 6 : 1;
+    if (inBounds(r + dir, c) && isEmpty(r + dir, c)) {
+      moves.push({ r: r + dir, c });
+      if (r === startRow && isEmpty(r + dir * 2, c)) {
+        moves.push({ r: r + dir * 2, c });
+      }
+    }
+    [-1, 1].forEach(dc => {
+      if (inBounds(r + dir, c + dc) && isEnemy(r + dir, c + dc)) {
+        moves.push({ r: r + dir, c: c + dc });
+      }
+    });
+  } else if (type === "N") {
+    const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    jumps.forEach(([dr, dc]) => {
+      const nr = r + dr, nc = c + dc;
+      if (inBounds(nr, nc) && (isEmpty(nr, nc) || isEnemy(nr, nc))) {
+        moves.push({ r: nr, c: nc });
+      }
+    });
+  } else if (type === "K") {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (inBounds(nr, nc) && (isEmpty(nr, nc) || isEnemy(nr, nc))) {
+          moves.push({ r: nr, c: nc });
+        }
+      }
+    }
+  } else {
+    const dirs = [];
+    if (type === "R" || type === "Q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+    if (type === "B" || type === "Q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+    dirs.forEach(([dr, dc]) => {
+      let nr = r + dr, nc = c + dc;
+      while (inBounds(nr, nc)) {
+        if (isEmpty(nr, nc)) {
+          moves.push({ r: nr, c: nc });
+        } else {
+          if (isEnemy(nr, nc)) moves.push({ r: nr, c: nc });
+          break;
+        }
+        nr += dr;
+        nc += dc;
+      }
+    });
+  }
+  return moves;
+}
+
+function cloneBoard(board) {
+  return board.map(row => [...row]);
+}
+
+function applyMoveOnBoard(board, fromR, fromC, toR, toC) {
+  const newBoard = cloneBoard(board);
+  const moving = newBoard[fromR][fromC];
+  const captured = newBoard[toR][toC];
+  newBoard[toR][toC] = moving;
+  newBoard[fromR][fromC] = null;
+
+  // โปรโมตเบี้ยเมื่อเดินถึงสุดกระดาน
+  if (moving === "wP" && toR === 0) newBoard[toR][toC] = "wQ";
+  if (moving === "bP" && toR === 7) newBoard[toR][toC] = "bQ";
+
+  return { newBoard, captured };
+}
+
+function handleChessSquareSelect(r, c) {
+  if (chessGameOver || chessTurn !== "w") return;
+
+  const clickedPiece = chessBoard[r][c];
+  const isTargetValid = validMoves.some(m => m.r === r && m.c === c);
+
+  // 1. ถ้าเลือกหมากไว้แล้ว และคลิกช่องที่เดินได้ -> ทำการเดินหมาก!
+  if (selectedSq && isTargetValid) {
+    const { newBoard, captured } = applyMoveOnBoard(chessBoard, selectedSq.r, selectedSq.c, r, c);
+    chessBoard = newBoard;
+    lastMove = { fromR: selectedSq.r, fromC: selectedSq.c, toR: r, toC: c };
+    selectedSq = null;
+    validMoves = [];
+
+    if (captured) {
+      playSound("capture");
+      const pts = PIECE_VALUES[captured[1]] || 10;
+      capturedValue += pts;
+      score += pts;
+      scoreDisplay.textContent = `SCORE ${score}`;
+      chessCaptureScore.textContent = `กินหมาก: ${capturedValue}`;
+
+      if (captured === "bK") {
+        chessGameOver = true;
+        renderChessBoard();
+        playSound("correct");
+        spawnConfetti();
+        chessTurnText.textContent = "🏆 คุณชนะ! กินขุนสีดำสำเร็จ!";
+        feedback.innerHTML = `<span class="checkmark">👑</span> <span style="color:#2e7d32;">รุกฆาต! คุณชนะเกมหมากรุก! +100 คะแนน</span>`;
+        score += 100;
+        scoreDisplay.textContent = `SCORE ${score}`;
+        return;
+      }
+    } else {
+      playSound("move");
+    }
+
+    chessTurn = "b";
+    chessTurnText.textContent = "⚫ AI กำลังคิดตาเดิน...";
+    renderChessBoard();
+
+    setTimeout(makeAIMove, 550);
+    return;
+  }
+
+  // 2. ถ้าเลือกตัวหมากสีขาวของตัวเอง
+  if (clickedPiece && clickedPiece[0] === "w") {
+    selectedSq = { r, c };
+    validMoves = getPseudoMoves(chessBoard, r, c);
+    playSound("grab");
+    renderChessBoard();
+    return;
+  }
+
+  // 3. คลิกช่องว่างที่ไม่ใช่ทางเดิน -> ยกเลิกการเลือก
+  selectedSq = null;
+  validMoves = [];
+  renderChessBoard();
+}
+
+function evaluateBoard(board) {
+  let total = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+      const val = PIECE_VALUES[p[1]] || 0;
+      // AI คือสีดำ (b) ต้องการคะแนนบวกสูง
+      total += p[0] === "b" ? val : -val;
+    }
+  }
+  return total;
+}
+
+function getAllMovesForColor(board, color) {
+  const all = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (board[r][c] && board[r][c][0] === color) {
+        const ms = getPseudoMoves(board, r, c);
+        ms.forEach(m => all.push({ fromR: r, fromC: c, toR: m.r, toC: m.c }));
+      }
+    }
+  }
+  return all;
+}
+
+function makeAIMove() {
+  if (chessGameOver || chessTurn !== "b") return;
+  const aiMoves = getAllMovesForColor(chessBoard, "b");
+  if (aiMoves.length === 0) {
+    chessGameOver = true;
+    chessTurnText.textContent = "🏆 AI ไม่มีตาเดิน คุณชนะ!";
+    return;
+  }
+
+  let chosen = null;
+
+  if (currentLevel === 1) {
+    // ขั้น 1: AI เดินสุ่มง่ายๆ
+    chosen = aiMoves[Math.floor(Math.random() * aiMoves.length)];
+  } else if (currentLevel === 2) {
+    // ขั้น 2: AI เน้นกินตัวหมากที่คุ้มค่าใน 1 ตา
+    let bestScore = -99999;
+    aiMoves.sort(() => Math.random() - 0.5).forEach(m => {
+      const { newBoard } = applyMoveOnBoard(chessBoard, m.fromR, m.fromC, m.toR, m.toC);
+      const sc = evaluateBoard(newBoard) + (Math.random() * 4);
+      if (sc > bestScore) {
+        bestScore = sc;
+        chosen = m;
+      }
+    });
+  } else {
+    // ขั้น 3-4: AI คิดล่วงหน้า 2 ชั้น (Minimax 2-ply)
+    let bestScore = -99999;
+    aiMoves.sort(() => Math.random() - 0.5).forEach(m => {
+      const { newBoard } = applyMoveOnBoard(chessBoard, m.fromR, m.fromC, m.toR, m.toC);
+      const wReplies = getAllMovesForColor(newBoard, "w");
+      let worstReply = 99999;
+      for (const wm of wReplies) {
+        const { newBoard: b2 } = applyMoveOnBoard(newBoard, wm.fromR, wm.fromC, wm.toR, wm.toC);
+        const sc = evaluateBoard(b2);
+        if (sc < worstReply) worstReply = sc;
+      }
+      const jitter = currentLevel === 3 ? Math.random() * 5 : Math.random() * 1.5;
+      if (worstReply + jitter > bestScore) {
+        bestScore = worstReply + jitter;
+        chosen = m;
+      }
+    });
+  }
+
+  const { newBoard, captured } = applyMoveOnBoard(chessBoard, chosen.fromR, chosen.fromC, chosen.toR, chosen.toC);
+  chessBoard = newBoard;
+  lastMove = { fromR: chosen.fromR, fromC: chosen.fromC, toR: chosen.toR, toC: chosen.toC };
+
+  if (captured) {
+    playSound("capture");
+    if (captured === "wK") {
+      chessGameOver = true;
+      renderChessBoard();
+      playSound("wrong");
+      chessTurnText.textContent = "💀 AI กินขุนของคุณแล้ว! กดเริ่มกระดานใหม่";
+      feedback.innerHTML = `<span style="color:#d32f2f;">ขุนสีขาวถูกกิน! กดปุ่ม 'กระดานใหม่' เพื่อแก้มือ</span>`;
+      return;
+    }
+  } else {
+    playSound("move");
+  }
+
+  chessTurn = "w";
+  chessTurnText.textContent = "⚪ ตาของคุณ (หมากขาว)";
+  renderChessBoard();
+}
+
+function renderChessBoard() {
+  chessBoardEl.innerHTML = "";
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const sq = document.createElement("div");
+      const isLight = (r + c) % 2 === 0;
+      sq.className = `chess-sq ${isLight ? "light" : "dark"}`;
+      sq.dataset.r = r;
+      sq.dataset.c = c;
+
+      if (selectedSq && selectedSq.r === r && selectedSq.c === c) {
+        sq.classList.add("selected");
+      }
+
+      if (lastMove && ((lastMove.fromR === r && lastMove.fromC === c) || (lastMove.toR === r && lastMove.toC === c))) {
+        sq.classList.add("last-move");
+      }
+
+      const isValid = validMoves.some(m => m.r === r && m.c === c);
+      if (isValid) {
+        if (chessBoard[r][c]) {
+          sq.classList.add("valid-capture");
+        } else {
+          sq.classList.add("valid-move");
+        }
+      }
+
+      const piece = chessBoard[r][c];
+      if (piece) {
+        const span = document.createElement("span");
+        span.className = `chess-piece ${piece[0] === "w" ? "white" : "black"}`;
+        span.textContent = PIECE_UNICODE[piece];
+        sq.appendChild(span);
+      }
+
+      sq.addEventListener("click", () => handleChessSquareSelect(r, c));
+      chessBoardEl.appendChild(sq);
+    }
+  }
 }
 
 function loadQuestion() {
@@ -1003,19 +1349,17 @@ function loadQuestion() {
   equationRow.style.display = "none";
   wordRow.style.display = "none";
   scienceRow.style.display = "none";
-  boxingArenaWrapper.style.display = "none";
+  chessWrapper.style.display = "none";
   hintBox.style.display = "none";
   tilesContainer.style.display = "flex";
   nextBtn.style.display = "inline-block";
 
-  if (currentSubject === "boxing") {
-    boxingArenaWrapper.style.display = "flex";
+  if (currentSubject === "chess") {
+    chessWrapper.style.display = "flex";
     tilesContainer.style.display = "none";
-    nextBtn.style.display = "inline-block";
-    nextBtn.textContent = "เริ่มยกใหม่ (60 วิ) 🔄";
-    handCursor.style.display = "none";
-    resetBoxingMatch();
-    feedback.innerHTML = `<span style="color:#0d47a1;">🥊 คุณคือมุมน้ำเงิน! ยืนให้เห็นครึ่งตัว แล้วออกหมัดชกคู่ต่อสู้มุมแดง!</span>`;
+    nextBtn.textContent = "เริ่มกระดานใหม่ 🔄";
+    initChessGame();
+    feedback.innerHTML = `<span style="color:#4e342e;">♟️ จีบนิ้ว (หรือแตะ) เพื่อเลือกหมากขาว แล้วจีบนิ้ววางลงช่องสีเขียว</span>`;
     return;
   }
 
@@ -1093,6 +1437,17 @@ function findTileAt(x, y) {
   return null;
 }
 
+function findChessSquareAt(x, y) {
+  const squares = document.querySelectorAll(".chess-sq");
+  for (const sq of squares) {
+    const r = sq.getBoundingClientRect();
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+      return sq;
+    }
+  }
+  return null;
+}
+
 function isInsideAnswer(x, y) {
   const box = getActiveAnswerBox();
   const r = box.getBoundingClientRect();
@@ -1129,477 +1484,6 @@ function checkAnswer(tile) {
   }
 }
 
-// ==========================================
-// ระบบวาดและจำลองการชกมวย 1v1 (สไตล์ Punchers)
-// ==========================================
-function spawnHitSpark(x, y, text, color) {
-  hitEffects.push({ x, y, text, color, life: 1.0 });
-  for (let i = 0; i < 16; i++) {
-    particles.push({
-      x, y,
-      vx: (Math.random() - 0.5) * 14,
-      vy: (Math.random() - 0.5) * 14 - 3,
-      size: Math.random() * 8 + 4,
-      color: i % 2 === 0 ? color : "#ffffff",
-      life: 1.0
-    });
-  }
-}
-
-function updateAndDrawBoxingMatch(now) {
-  const W = boxingCanvas.width;
-  const H = boxingCanvas.height;
-
-  // นับเวลาถอยหลัง 60 วินาที
-  if (running && !matchOver && now - lastTimerTick >= 1000) {
-    lastTimerTick = now;
-    matchTimer--;
-    if (matchTimer <= 0) {
-      matchTimer = 0;
-      matchOver = true;
-      playSound("correct");
-      if (blueScore > redScore) {
-        feedback.innerHTML = `<span class="checkmark">🏆</span> <span style="color:#1565c0;">หมดเวลา! มุมน้ำเงิน (คุณ) ชนะ! (${blueScore} ต่อ ${redScore})</span>`;
-      } else if (redScore > blueScore) {
-        feedback.innerHTML = `<span style="color:#c62828;">หมดเวลา! มุมแดงชนะ (${redScore} ต่อ ${blueScore}) กดเริ่มยกใหม่ได้เลย!</span>`;
-      } else {
-        feedback.innerHTML = `<span style="color:#ef6c00;">หมดเวลา! เสมอกัน (${blueScore} เท่ากัน)</span>`;
-      }
-    }
-  }
-
-  // อัปเดต AI มุมแดง (คู่ชก)
-  if (running && !matchOver) {
-    const aiAttackDelay = [2400, 1800, 1350, 950][currentLevel - 1];
-    const aiSpeed = [0.06, 0.085, 0.11, 0.15][currentLevel - 1];
-
-    // ขยับโยกหลบเบาๆ
-    aiBoxer.xOffset = Math.sin(now * 0.003) * 14;
-
-    if (!aiBoxer.attackingArm && now > aiBoxer.nextActionTime) {
-      aiBoxer.attackingArm = Math.random() > 0.5 ? "left" : "right";
-      aiBoxer.attackPhase = 0; // 0 = พุ่งออก, 1 = ดึงกลับ
-      aiBoxer.guarding = false;
-    }
-
-    if (aiBoxer.attackingArm) {
-      const armKey = aiBoxer.attackingArm === "left" ? "lPunchExt" : "rPunchExt";
-      if (aiBoxer.attackPhase === 0) {
-        aiBoxer[armKey] += aiSpeed;
-        if (aiBoxer[armKey] >= 1.0) {
-          aiBoxer[armKey] = 1.0;
-          aiBoxer.attackPhase = 1;
-
-          // ตรวจสอบว่าหมัด AI ชกโดนมุมน้ำเงิน (เรา) หรือไม่!
-          const powerKg = Math.floor(220 + currentLevel * 85 + Math.random() * 90);
-          if (powerKg > redBestPunch) redBestPunch = powerKg;
-
-          if (playerTrack.guarding || playerTrack.headDuck > 0.55) {
-            // เราป้องกันหรือก้มหลบได้!
-            playSound("block");
-            spawnHitSpark(W * 0.42, H * 0.45, "บล็อกได้!", "#4fc3f7");
-          } else {
-            // โดนหมัดมุมแดงเต็มๆ
-            redScore += powerKg;
-            playerTrack.hurtTimer = 12;
-            screenShake = 14;
-            playSound("wrong");
-            spawnHitSpark(W * 0.38, H * 0.43, `-${powerKg} KG`, "#ff1744");
-          }
-        }
-      } else {
-        aiBoxer[armKey] -= aiSpeed * 0.8;
-        if (aiBoxer[armKey] <= 0) {
-          aiBoxer[armKey] = 0;
-          aiBoxer.attackingArm = null;
-          aiBoxer.guarding = true;
-          aiBoxer.nextActionTime = now + aiAttackDelay + Math.random() * 600;
-        }
-      }
-    }
-  }
-
-  // ลด Cooldown การชกของมุมน้ำเงิน
-  if (playerTrack.lHitCooldown > 0) playerTrack.lHitCooldown--;
-  if (playerTrack.rHitCooldown > 0) playerTrack.rHitCooldown--;
-  if (playerTrack.hurtTimer > 0) playerTrack.hurtTimer--;
-  if (aiBoxer.hurtTimer > 0) aiBoxer.hurtTimer--;
-
-  // ตรวจสอบว่าหมัดมุมน้ำเงิน (เรา) ชกโดนคู่ต่อสู้มุมแดงหรือไม่!
-  if (!matchOver) {
-    // เช็กหมัดซ้าย
-    if (playerTrack.lPunchExt > 0.78 && playerTrack.lHitCooldown === 0) {
-      playerTrack.lHitCooldown = 18;
-      const punchKg = Math.floor(280 + playerTrack.lPunchExt * 320 + Math.random() * 80);
-      if (punchKg > blueBestPunch) blueBestPunch = punchKg;
-      blueScore += punchKg;
-      score += 20;
-      scoreDisplay.textContent = `SCORE ${score}`;
-      aiBoxer.hurtTimer = 12;
-      screenShake = 16;
-      playSound("punch");
-      spawnHitSpark(W * 0.58, H * (0.35 + playerTrack.lHeight * 0.25), `${punchKg} KG!`, "#ffeb3b");
-      feedback.innerHTML = `<span class="checkmark">💥</span> <span style="color:#1565c0;">ฮุคซ้ายเข้าเป้า! แรงชก ${punchKg} KG (+${punchKg} แต้ม)</span>`;
-    }
-
-    // เช็กหมัดขวา
-    if (playerTrack.rPunchExt > 0.78 && playerTrack.rHitCooldown === 0) {
-      playerTrack.rHitCooldown = 18;
-      const punchKg = Math.floor(310 + playerTrack.rPunchExt * 340 + Math.random() * 90);
-      if (punchKg > blueBestPunch) blueBestPunch = punchKg;
-      blueScore += punchKg;
-      score += 20;
-      scoreDisplay.textContent = `SCORE ${score}`;
-      aiBoxer.hurtTimer = 12;
-      screenShake = 18;
-      playSound("punch");
-      spawnHitSpark(W * 0.58, H * (0.35 + playerTrack.rHeight * 0.25), `${punchKg} KG!`, "#00e676");
-      feedback.innerHTML = `<span class="checkmark">🔥</span> <span style="color:#1565c0;">หมัดขวาตรงเต็มหน้า! แรงชก ${punchKg} KG (+${punchKg} แต้ม)</span>`;
-    }
-  }
-
-  // ==========================================
-  // เริ่มวาดฉากเวทีมวย (สไตล์ภาพตัวอย่าง Punchers)
-  // ==========================================
-  bCtx.save();
-  if (screenShake > 0) {
-    bCtx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
-    screenShake *= 0.82;
-    if (screenShake < 0.5) screenShake = 0;
-  }
-
-  // 1. ฉากหลังสนามมวยสีน้ำเงินเข้มไล่เฉด + สปอตไลต์ด้านบน
-  const bgGrad = bCtx.createRadialGradient(W * 0.5, H * 0.25, 40, W * 0.5, H * 0.4, W * 0.75);
-  bgGrad.addColorStop(0, "#0d3b66");
-  bgGrad.addColorStop(0.65, "#051933");
-  bgGrad.addColorStop(1, "#020b18");
-  bCtx.fillStyle = bgGrad;
-  bCtx.fillRect(0, 0, W, H);
-
-  // 2. พื้นเวทีมวยสีน้ำเงินเข้มและเชือกกั้นเวที 4 เส้น
-  const ringTopY = H * 0.70;
-  const ringBotY = H * 0.96;
-  bCtx.fillStyle = "#0a2442";
-  bCtx.beginPath();
-  bCtx.moveTo(W * 0.14, ringTopY);
-  bCtx.lineTo(W * 0.86, ringTopY);
-  bCtx.lineTo(W * 0.96, ringBotY);
-  bCtx.lineTo(W * 0.04, ringBotY);
-  bCtx.closePath();
-  bCtx.fill();
-  bCtx.strokeStyle = "#1e88e5";
-  bCtx.lineWidth = 3;
-  bCtx.stroke();
-
-  // เสามุมเวที (ซ้ายสีน้ำเงิน / ขวาสีแดง)
-  bCtx.fillStyle = "#1565c0";
-  bCtx.fillRect(W * 0.13, H * 0.34, 16, ringTopY - H * 0.34 + 10);
-  bCtx.fillStyle = "#c62828";
-  bCtx.fillRect(W * 0.85, H * 0.34, 16, ringTopY - H * 0.34 + 10);
-
-  // เชือกเวทีมวย 4 เส้น
-  [0.40, 0.49, 0.58, 0.67].forEach(ratio => {
-    bCtx.strokeStyle = "rgba(220, 235, 255, 0.55)";
-    bCtx.lineWidth = 4;
-    bCtx.beginPath();
-    bCtx.moveTo(W * 0.14, H * ratio);
-    bCtx.lineTo(W * 0.86, H * ratio);
-    bCtx.stroke();
-  });
-
-  // 3. วาดนักมวยมุมน้ำเงิน (ฝั่งซ้าย - ตัวละครของคุณ ขยับตามท่าทางจริง)
-  const blueBaseX = W * 0.38 + playerTrack.bodyLean * 45 - (playerTrack.hurtTimer > 0 ? 15 : 0);
-  const blueBaseY = H * 0.84;
-  drawBoxerCharacter(bCtx, {
-    x: blueBaseX,
-    y: blueBaseY,
-    facing: 1, // หันขวา
-    primaryColor: "#1565c0",
-    secondaryColor: "#42a5f5",
-    gloveColor: "#0d47a1",
-    headDuck: playerTrack.headDuck,
-    lPunchExt: playerTrack.lPunchExt,
-    rPunchExt: playerTrack.rPunchExt,
-    lHeight: playerTrack.lHeight,
-    rHeight: playerTrack.rHeight,
-    guarding: playerTrack.guarding,
-    isHurt: playerTrack.hurtTimer > 0,
-    label: "YOU (มุมน้ำเงิน)"
-  });
-
-  // 4. วาดนักมวยมุมแดง (ฝั่งขวา - คู่ชก AI)
-  const redBaseX = W * 0.62 + aiBoxer.xOffset + (aiBoxer.hurtTimer > 0 ? 18 : 0);
-  const redBaseY = H * 0.84;
-  drawBoxerCharacter(bCtx, {
-    x: redBaseX,
-    y: redBaseY,
-    facing: -1, // หันซ้าย
-    primaryColor: "#c62828",
-    secondaryColor: "#ef5350",
-    gloveColor: "#b71c1c",
-    headDuck: 0,
-    lPunchExt: aiBoxer.lPunchExt,
-    rPunchExt: aiBoxer.rPunchExt,
-    lHeight: aiBoxer.lHeight,
-    rHeight: aiBoxer.rHeight,
-    guarding: aiBoxer.guarding,
-    isHurt: aiBoxer.hurtTimer > 0,
-    label: "AI (มุมแดง)"
-  });
-
-  // 5. วาดหน้าปัด HUD ด้านบนและล่าง (เลียนแบบเกม Punchers ในรูป)
-  drawBoxingHUD(W, H);
-
-  // 6. วาดประกายไฟและตัวเลขแรงชก KG
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vy += 0.4;
-    p.life -= 0.05;
-    if (p.life <= 0) {
-      particles.splice(i, 1);
-      continue;
-    }
-    bCtx.globalAlpha = p.life;
-    bCtx.fillStyle = p.color;
-    bCtx.beginPath();
-    bCtx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
-    bCtx.fill();
-  }
-
-  for (let i = hitEffects.length - 1; i >= 0; i--) {
-    const ef = hitEffects[i];
-    ef.y -= 1.8;
-    ef.life -= 0.03;
-    if (ef.life <= 0) {
-      hitEffects.splice(i, 1);
-      continue;
-    }
-    bCtx.globalAlpha = ef.life;
-    bCtx.font = "bold 32px Fredoka, Kanit";
-    bCtx.textAlign = "center";
-    bCtx.strokeStyle = "#000000";
-    bCtx.lineWidth = 5;
-    bCtx.strokeText(ef.text, ef.x, ef.y);
-    bCtx.fillStyle = ef.color;
-    bCtx.fillText(ef.text, ef.x, ef.y);
-  }
-  bCtx.globalAlpha = 1;
-
-  bCtx.restore();
-}
-
-// ฟังก์ชันวาดตัวละครนักมวยสไตล์การ์ตูนสปอร์ต (มุมน้ำเงิน / มุมแดง)
-function drawBoxerCharacter(ctx, opt) {
-  const { x, y, facing, primaryColor, secondaryColor, gloveColor, headDuck, lPunchExt, rPunchExt, lHeight, rHeight, guarding, isHurt, label } = opt;
-
-  ctx.save();
-  ctx.translate(x, y);
-
-  // เงาใต้เท้าบนเวที
-  ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
-  ctx.beginPath();
-  ctx.ellipse(0, 8, 65, 16, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // ขาและรองเท้ามวย (2 ข้าง)
-  const legOffsets = [-24 * facing, 26 * facing];
-  legOffsets.forEach((lx, idx) => {
-    const kneeX = lx + (idx === 1 ? 10 * facing : -4 * facing);
-    const kneeY = -65;
-    // น่องและต้นขา
-    ctx.strokeStyle = "#e0a987";
-    ctx.lineWidth = 18;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(lx * 0.6, -125);
-    ctx.lineTo(kneeX, kneeY);
-    ctx.lineTo(lx, -10);
-    ctx.stroke();
-
-    // รองเท้ามวยหุ้มข้อ
-    ctx.fillStyle = primaryColor;
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(lx - 14, -28, 32, 28, 8);
-    ctx.fill();
-    ctx.stroke();
-  });
-
-  // กางเกงมวย + แถบเอวสีขาว
-  ctx.fillStyle = primaryColor;
-  ctx.beginPath();
-  ctx.roundRect(-34, -155, 68, 52, 10);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(-34, -158, 68, 12);
-
-  // ลำตัวช่วงบน (เอนตามท่าก้มหลบและแรงเหวี่ยงหมัด)
-  const torsoTilt = (headDuck * 22 - (isHurt ? 18 : 0)) * facing;
-  const headY = -225 + headDuck * 35;
-  const shoulderX = torsoTilt * 0.6;
-  const shoulderY = -195 + headDuck * 22;
-
-  // เสื้อกล้ามนักมวย
-  ctx.fillStyle = "#e0a987";
-  ctx.beginPath();
-  ctx.ellipse(shoulderX * 0.5, -175 + headDuck * 10, 32, 38, torsoTilt * 0.015, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = primaryColor;
-  ctx.beginPath();
-  ctx.roundRect(-28 + shoulderX * 0.5, shoulderY - 12, 56, 52, 12);
-  ctx.fill();
-
-  // แขนหลัง (ซ้าย)
-  const backShoulderX = shoulderX - 10 * facing;
-  const backShoulderY = shoulderY;
-  const backTargetX = guarding
-    ? shoulderX + 36 * facing
-    : shoulderX + (42 + lPunchExt * 125) * facing;
-  const backTargetY = guarding
-    ? headY + 4
-    : shoulderY - 15 + lHeight * 45;
-
-  drawArmAndGlove(ctx, backShoulderX, backShoulderY, backTargetX, backTargetY, gloveColor, secondaryColor, false);
-
-  // ศีรษะ + เฮดการ์ดนักมวย
-  const headX = torsoTilt;
-  ctx.fillStyle = "#e0a987";
-  ctx.beginPath();
-  ctx.arc(headX, headY, 26, 0, Math.PI * 2);
-  ctx.fill();
-
-  // เฮดการ์ด (Headgear)
-  ctx.fillStyle = primaryColor;
-  ctx.strokeStyle = secondaryColor;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(headX - 3 * facing, headY - 2, 28, Math.PI * 0.6, Math.PI * 2.25);
-  ctx.fill();
-  ctx.stroke();
-
-  // แขนหน้า (ขวา)
-  const frontShoulderX = shoulderX + 12 * facing;
-  const frontShoulderY = shoulderY + 4;
-  const frontTargetX = guarding
-    ? shoulderX + 42 * facing
-    : shoulderX + (48 + rPunchExt * 135) * facing;
-  const frontTargetY = guarding
-    ? headY + 12
-    : shoulderY - 10 + rHeight * 45;
-
-  drawArmAndGlove(ctx, frontShoulderX, frontShoulderY, frontTargetX, frontTargetY, gloveColor, secondaryColor, true);
-
-  // ป้ายชื่อบนหัวตัวละคร
-  ctx.font = "bold 16px Kanit";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(label, headX, headY - 42);
-
-  ctx.restore();
-}
-
-function drawArmAndGlove(ctx, sx, sy, gx, gy, gloveColor, highlightColor, isFront) {
-  const elbowX = (sx + gx) / 2 - (gx - sx) * 0.1;
-  const elbowY = Math.max(sy, gy) + 22;
-
-  ctx.strokeStyle = isFront ? "#e0a987" : "#c68e6b";
-  ctx.lineWidth = 15;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(sx, sy);
-  ctx.lineTo(elbowX, elbowY);
-  ctx.lineTo(gx, gy);
-  ctx.stroke();
-
-  // นวมชกมวย
-  ctx.fillStyle = gloveColor;
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(gx, gy, 21, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // แถบข้อมือนวม
-  ctx.fillStyle = highlightColor;
-  ctx.beginPath();
-  ctx.arc(gx - (gx - elbowX) * 0.25, gy - (gy - elbowY) * 0.25, 11, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawBoxingHUD(W, H) {
-  // 1. นาฬิกาตรงกลางด้านบน (56, 55, ...)
-  ctx.font = "bold 46px Fredoka, Kanit";
-  ctx.textAlign = "center";
-  ctx.strokeStyle = "#000000";
-  ctx.lineWidth = 6;
-  ctx.strokeText(String(matchTimer), W * 0.5, 52);
-  ctx.fillStyle = matchTimer <= 10 ? "#ff1744" : "#ffffff";
-  ctx.fillText(String(matchTimer), W * 0.5, 52);
-
-  // 2. มุมซ้ายบน: ไอคอนนักมวยน้ำเงิน + SCORES
-  drawCornerBadge(ctx, 68, 56, "#1565c0", "#42a5f5");
-  ctx.font = "bold 20px Fredoka";
-  ctx.fillStyle = "#90caf9";
-  ctx.fillText("SCORES", 68, 116);
-  ctx.font = "bold 26px Fredoka";
-  ctx.fillStyle = "#00e5ff";
-  ctx.fillText(String(blueScore), 68, 144);
-
-  // 3. มุมขวาบน: ไอคอนนักมวยแดง + SCORES
-  drawCornerBadge(ctx, W - 68, 56, "#c62828", "#ef5350");
-  ctx.font = "bold 20px Fredoka";
-  ctx.fillStyle = "#ef9a9a";
-  ctx.fillText("SCORES", W - 68, 116);
-  ctx.font = "bold 26px Fredoka";
-  ctx.fillStyle = "#ff5252";
-  ctx.fillText(String(redScore), W - 68, 144);
-
-  // 4. มุมซ้ายล่าง: KG BEST PUNCH (ของมุมน้ำเงิน)
-  ctx.textAlign = "left";
-  ctx.font = "bold 30px Fredoka";
-  ctx.fillStyle = "#00e5ff";
-  ctx.fillText(`KG ${String(blueBestPunch).padStart(3, "0")}`, 24, H - 46);
-  ctx.font = "bold 18px Fredoka";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText("BEST PUNCH", 24, H - 22);
-
-  // 5. มุมขวาล่าง: KG BEST PUNCH (ของมุมแดง)
-  ctx.textAlign = "right";
-  ctx.font = "bold 30px Fredoka";
-  ctx.fillStyle = "#ff5252";
-  ctx.fillText(`${String(redBestPunch).padStart(3, "0")} KG`, W - 24, H - 46);
-  ctx.font = "bold 18px Fredoka";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText("BEST PUNCH", W - 24, H - 22);
-}
-
-function drawCornerBadge(ctx, cx, cy, bgCol, ringCol) {
-  ctx.save();
-  ctx.fillStyle = bgCol;
-  ctx.strokeStyle = ringCol;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // รูปเงานักมวยในวงกลม
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(cx, cy - 8, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(cx - 14, cy + 4, 28, 18, 6);
-  ctx.fill();
-  ctx.restore();
-}
-
 async function startCamera() {
   if (running) return;
   startBtn.disabled = true;
@@ -1608,35 +1492,21 @@ async function startCamera() {
   if (audioCtx.state === "suspended") audioCtx.resume();
 
   try {
+    statusText.textContent = "กำลังโหลด AI ตรวจจับมือ...";
+
     const vision = await FilesetResolver.forVisionTasks(
       "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
     );
 
-    if (!handLandmarker) {
-      statusText.textContent = "กำลังโหลด AI ตรวจจับมือ (1/2)...";
-      handLandmarker = await HandLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath:
-            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-          delegate: "GPU"
-        },
-        runningMode: "VIDEO",
-        numHands: 1
-      });
-    }
-
-    if (!poseLandmarker) {
-      statusText.textContent = "กำลังโหลด AI ตรวจจับท่าครึ่งตัวและหมัด (2/2)...";
-      poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath:
-            "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
-          delegate: "GPU"
-        },
-        runningMode: "VIDEO",
-        numPoses: 1
-      });
-    }
+    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath:
+          "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+        delegate: "GPU"
+      },
+      runningMode: "VIDEO",
+      numHands: 1
+    });
 
     statusText.textContent = "กำลังเปิดกล้อง...";
     cameraStream = await navigator.mediaDevices.getUserMedia({
@@ -1657,8 +1527,7 @@ async function startCamera() {
 
     running = true;
     stopBtn.disabled = false;
-    lastTimerTick = performance.now();
-    statusText.textContent = "พร้อมแล้ว! เล่นได้ทั้ง 4 วิชาและกีฬาต่อยมวย";
+    statusText.textContent = "AI พร้อมแล้ว! จีบนิ้วโป้ง+นิ้วชี้เพื่อหยิบคำตอบหรือเดินหมากรุก";
     detectLoop();
 
   } catch (error) {
@@ -1670,134 +1539,81 @@ async function startCamera() {
 
 function detectLoop() {
   if (!running) return;
-  const now = performance.now();
 
-  if (video.readyState >= 2) {
+  if (video.readyState >= 2 && handLandmarker) {
+    const result = handLandmarker.detectForVideo(video, performance.now());
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // 1. โหมด "กีฬาต่อยมวย" ใช้ PoseLandmarker ตรวจจับครึ่งตัวและมือทั้ง 2 ข้าง
-    if (currentSubject === "boxing" && poseLandmarker) {
-      const poseResult = poseLandmarker.detectForVideo(video, now);
-      if (poseResult.landmarks && poseResult.landmarks.length > 0) {
-        const p = poseResult.landmarks[0];
+    if (result.landmarks && result.landmarks.length > 0) {
+      const hand = result.landmarks[0];
 
-        // คำนวณความกว้างไหล่เพื่อใช้อ้างอิงสัดส่วนร่างกาย
-        const shoulderWidth = Math.max(0.12, Math.abs(p[11].x - p[12].x));
-        const midShoulderX = (p[11].x + p[12].x) / 2;
-        const midShoulderY = (p[11].y + p[12].y) / 2;
-
-        // 1) เอียงตัวซ้าย-ขวา (สำหรับก้าวเข้าหาหรือถอย)
-        playerTrack.bodyLean = Math.max(-1, Math.min(1, (0.5 - midShoulderX) * 3.2));
-
-        // 2) ก้มหลบ (วัดระยะศีรษะเทียบกับไหล่)
-        const headToShoulder = midShoulderY - p[0].y;
-        playerTrack.headDuck = headToShoulder < shoulderWidth * 0.55 ? 0.8 : 0;
-
-        // 3) ตรวจจับการชกหมัดซ้ายและหมัดขวา (ดูจากความยาวแขนที่ยืดออก + ความเร็วการชก + ค่า z พุ่งเข้ากล้อง)
-        const lArmReach = Math.hypot(p[15].x - p[11].x, p[15].y - p[11].y) / shoulderWidth;
-        const rArmReach = Math.hypot(p[16].x - p[12].x, p[16].y - p[12].y) / shoulderWidth;
-
-        // เช็กค่า z (ยื่นหมัดพุ่งเข้าหากล้อง) หรือยืดแขนออกด้านข้าง
-        const lZPush = (p[11].z - p[15].z) * 2.2;
-        const rZPush = (p[12].z - p[16].z) * 2.2;
-
-        const targetLExt = Math.max(0, Math.min(1, Math.max((lArmReach - 0.85) * 1.4, lZPush)));
-        const targetRExt = Math.max(0, Math.min(1, Math.max((rArmReach - 0.85) * 1.4, rZPush)));
-
-        playerTrack.lPunchExt += (targetLExt - playerTrack.lPunchExt) * 0.45;
-        playerTrack.rPunchExt += (targetRExt - playerTrack.rPunchExt) * 0.45;
-
-        // ความสูงของหมัด (ชกขึ้นบนหัว หรือ ชกลงลำตัว)
-        playerTrack.lHeight = Math.max(0, Math.min(1, (p[15].y - p[0].y) / (shoulderWidth * 1.3)));
-        playerTrack.rHeight = Math.max(0, Math.min(1, (p[16].y - p[0].y) / (shoulderWidth * 1.3)));
-
-        // 4) ยกการ์ดบังหน้า (มือทั้ง 2 ข้างอยู่ใกล้ใบหน้าและไม่ได้ชกออกไป)
-        const lNearFace = Math.hypot(p[15].x - p[0].x, p[15].y - p[0].y) < shoulderWidth * 0.75;
-        const rNearFace = Math.hypot(p[16].x - p[0].x, p[16].y - p[0].y) < shoulderWidth * 0.75;
-        playerTrack.guarding = lNearFace && rNearFace && playerTrack.lPunchExt < 0.4 && playerTrack.rPunchExt < 0.4;
-
-        // วาดเส้นโครงสร้างครึ่งตัวและมือบนจอกล้องเล็กด้านขวา
-        ctx.strokeStyle = "#00e5ff";
-        ctx.lineWidth = 4;
-        const bodyLinks = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24]];
-        bodyLinks.forEach(([a, b]) => {
-          if (p[a] && p[b]) {
-            ctx.beginPath();
-            ctx.moveTo(p[a].x * canvas.width, p[a].y * canvas.height);
-            ctx.lineTo(p[b].x * canvas.width, p[b].y * canvas.height);
-            ctx.stroke();
-          }
-        });
-
-        ctx.fillStyle = "#ffea00";
-        [0, 11, 12, 13, 14, 15, 16].forEach(idx => {
-          ctx.beginPath();
-          ctx.arc(p[idx].x * canvas.width, p[idx].y * canvas.height, 6, 0, Math.PI * 2);
-          ctx.fill();
-        });
+      ctx.strokeStyle = "#00e5ff";
+      ctx.lineWidth = 3;
+      for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
+        const a = hand[startIdx];
+        const b = hand[endIdx];
+        ctx.beginPath();
+        ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
+        ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
+        ctx.stroke();
       }
-      updateAndDrawBoxingMatch(now);
 
-    } else if (handLandmarker) {
-      // 2. โหมด 4 วิชาเรียน ใช้ HandLandmarker จีบนิ้วหยิบคำตอบ
-      const result = handLandmarker.detectForVideo(video, now);
+      ctx.fillStyle = "#ffea00";
+      for (const point of hand) {
+        ctx.beginPath();
+        ctx.arc(point.x * canvas.width, point.y * canvas.height, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-      if (result.landmarks && result.landmarks.length > 0) {
-        const hand = result.landmarks[0];
+      const thumb = hand[4];
+      const index = hand[8];
+      const pinchX = (thumb.x + index.x) / 2;
+      const pinchY = (thumb.y + index.y) / 2;
 
-        ctx.strokeStyle = "#00e5ff";
-        ctx.lineWidth = 3;
-        for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
-          const a = hand[startIdx];
-          const b = hand[endIdx];
-          ctx.beginPath();
-          ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
-          ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
-          ctx.stroke();
+      const screenX = (1 - pinchX) * window.innerWidth;
+      const screenY = pinchY * window.innerHeight;
+
+      handCursor.style.display = "block";
+      handCursor.style.left = screenX + "px";
+      handCursor.style.top = screenY + "px";
+
+      const grabbing = distance(thumb, index) < 0.075;
+      handCursor.classList.toggle("grabbing", grabbing);
+
+      const interactiveBtns = [nextBtn, resetBtn, soundBtn, fullscreenBtn, ...levelBtns, ...subjBtns];
+      interactiveBtns.forEach(btn => {
+        if (!selectedTile && isOverElement(btn, screenX, screenY)) {
+          btn.classList.add("hand-hover");
+        } else {
+          btn.classList.remove("hand-hover");
         }
+      });
 
-        ctx.fillStyle = "#ffea00";
-        for (const point of hand) {
-          ctx.beginPath();
-          ctx.arc(point.x * canvas.width, point.y * canvas.height, 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      // ไฮไลต์ช่องหมากรุกที่มือชี้อยู่
+      if (currentSubject === "chess") {
+        document.querySelectorAll(".chess-sq.hand-hover").forEach(el => el.classList.remove("hand-hover"));
+        const hoveredSq = findChessSquareAt(screenX, screenY);
+        if (hoveredSq) hoveredSq.classList.add("hand-hover");
+      }
 
-        const thumb = hand[4];
-        const index = hand[8];
-        const pinchX = (thumb.x + index.x) / 2;
-        const pinchY = (thumb.y + index.y) / 2;
-
-        const screenX = (1 - pinchX) * window.innerWidth;
-        const screenY = pinchY * window.innerHeight;
-
-        handCursor.style.display = "block";
-        handCursor.style.left = screenX + "px";
-        handCursor.style.top = screenY + "px";
-
-        const grabbing = distance(thumb, index) < 0.075;
-        handCursor.classList.toggle("grabbing", grabbing);
-
-        const interactiveBtns = [nextBtn, resetBtn, soundBtn, fullscreenBtn, ...levelBtns, ...subjBtns];
-        interactiveBtns.forEach(btn => {
-          if (!selectedTile && isOverElement(btn, screenX, screenY)) {
-            btn.classList.add("hand-hover");
-          } else {
-            btn.classList.remove("hand-hover");
+      // จังหวะเริ่มจีบนิ้ว
+      if (grabbing && !lastGrab) {
+        let clickedButton = false;
+        for (const btn of interactiveBtns) {
+          if (isOverElement(btn, screenX, screenY)) {
+            btn.click();
+            clickedButton = true;
+            break;
           }
-        });
+        }
 
-        if (grabbing && !lastGrab) {
-          let clickedButton = false;
-          for (const btn of interactiveBtns) {
-            if (isOverElement(btn, screenX, screenY)) {
-              btn.click();
-              clickedButton = true;
-              break;
+        if (!clickedButton) {
+          if (currentSubject === "chess") {
+            const sq = findChessSquareAt(screenX, screenY);
+            if (sq) {
+              handleChessSquareSelect(Number(sq.dataset.r), Number(sq.dataset.c));
             }
-          }
-
-          if (!clickedButton) {
+          } else {
             selectedTile = findTileAt(screenX, screenY);
             if (selectedTile) {
               selectedTile.classList.add("selected");
@@ -1805,7 +1621,10 @@ function detectLoop() {
             }
           }
         }
+      }
 
+      // ลากการ์ดคำตอบในโหมด 4 วิชา
+      if (currentSubject !== "chess") {
         const activeBox = getActiveAnswerBox();
 
         if (grabbing && selectedTile) {
@@ -1832,11 +1651,11 @@ function detectLoop() {
           selectedTile.classList.remove("selected");
           selectedTile = null;
         }
-
-        lastGrab = grabbing;
-      } else {
-        handCursor.style.display = "none";
       }
+
+      lastGrab = grabbing;
+    } else {
+      handCursor.style.display = "none";
     }
   }
 
@@ -1898,6 +1717,7 @@ function enableTouchFallback() {
   });
 }
 
+// สลับโหมด 4 วิชา + หมากรุก
 subjBtns.forEach(btn => {
   btn.addEventListener("click", () => {
     subjBtns.forEach(b => b.classList.remove("active"));
@@ -1921,7 +1741,9 @@ levelBtns.forEach(btn => {
     currentLevel = Number(btn.dataset.level);
     levelTitle.textContent = `LEVEL 0${currentLevel}`;
     playSound("grab");
-    loadQuestion();
+    if (currentSubject !== "chess") {
+      loadQuestion();
+    }
   });
 });
 
